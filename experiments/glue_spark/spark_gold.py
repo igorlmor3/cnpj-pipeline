@@ -290,4 +290,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    # Na Glue, ate sys.exit(0) vira SystemExit e marca a execucao como FAILED: so sai com erro de verdade.
+    if code != 0:
+        sys.exit(code)
