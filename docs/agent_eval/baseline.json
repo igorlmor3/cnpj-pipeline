@@ -10,27 +10,27 @@
   "runs": {
     "dev": {
       "file": "docs/agent_eval/prompt_v3/2026-10_claude-haiku-5-5_x5.json",
-      "sha256": "b07cfbf31a8264d72a75ccab135bb2d68ad788ffd121def13550f3b7f28d2f14"
+      "sha256": "496f4e3b6f35cd1e1368a24c9cd0eda7e36f40aae1f54fbea1809c890b267efa"
     },
     "holdout": {
       "file": "docs/agent_eval/prompt_v3/2026-10_claude-haiku-5-5_holdout_x5.json",
-      "sha256": "52a46886a5f2077eb08cf41a885b5ce5705fc2a7aa50eb79796c55d1e8e74b56"
+      "sha256": "5ec4046fb85fdb5bc4d1597ddac011f32479384dbab55caab37f116940ada32d"
     },
     "meses": {
       "file": "docs/agent_eval/2026-10_claude-haiku-5-5_meses.json",
-      "sha256": "f8814b3452fe4205b15e42244cabce536cad1ee507c02ba2c645827a17ac49b0"
+      "sha256": "67ecfe980923001058a24bc773e3d0d1dbeb3b0bd4e78eb0bd6422fc92c89bac"
     },
     "reservado2": {
       "file": "docs/agent_eval/2026-10_claude-haiku-5-5_reservado2.json",
-      "sha256": "248966b569a226c604c5f8afb64b76ac35047bc1226fa6d4607bc77c9eb8fb4b"
+      "sha256": "1d3f13faec058bdea42be06de6fe9e0b676ee2bf15ea1612b3906e2c33d0a7e1"
     },
     "robustez": {
       "file": "docs/agent_eval/prompt_v3/2026-10_claude-haiku-5-5_robustez.json",
-      "sha256": "19f5af0e05e66a91a851b063719ca837c397adc1a054f86c5977f9c9aa688e4e"
+      "sha256": "49d54ba2c619030ca1e0b459067fadd377fa9b73240e4c30ca41aa1d23822eee"
     },
     "validacao": {
       "file": "docs/agent_eval/diagnostico/2026-10_claude-haiku-5-5_validacao_x3.json",
-      "sha256": "da03d86ab6fe26079e7d5b706827419e433dc0659e87926ed242f5e4ca80ebbd"
+      "sha256": "2c6ce7b3ee808f0ae74447f83e062407862ce59ecdf4b8b60024d87829644722"
     }
   }
 }

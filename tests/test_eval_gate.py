@@ -115,6 +115,14 @@ def test_a_run_file_changed_after_entering_the_baseline_is_caught(repo, gold):
     assert found.check == "base" and "mudou" in found.text
 
 
+def test_a_windows_checkout_with_crlf_still_matches_the_baseline(repo, gold):
+    """A base gravada num checkout com CRLF precisa conferir no CI, que tem LF, e o contrario."""
+    path = repo / "docs/agent_eval/meses.json"
+    path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+
+    assert not errors(run_check(repo, gold))
+
+
 def test_a_missing_run_file_is_caught(repo, gold):
     (repo / "docs/agent_eval/meses.json").unlink()
 

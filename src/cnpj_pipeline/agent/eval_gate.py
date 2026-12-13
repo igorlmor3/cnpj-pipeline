@@ -78,7 +78,10 @@ class Finding:
 
 
 def sha256_of(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """Hash do conteudo com as quebras de linha normalizadas para LF. O Git guarda os arquivos com LF
+    (`.gitattributes`), mas um checkout no Windows os escreve com CRLF: sem a normalizacao, a base
+    gravada numa maquina nunca confere na outra, e o portao falha no CI sem nada ter mudado."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def needs_months(suite: str) -> bool:
