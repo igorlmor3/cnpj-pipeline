@@ -115,6 +115,9 @@ def _parse(sql: str) -> exp.Expression:
     try:
         statements = [s for s in sqlglot.parse(sql, read="trino") if s is not None]
     except SqlglotError as exc:
+        # versoes novas do sqlglot embrulham o estouro de recursao em um erro de sintaxe
+        if isinstance(exc.__cause__ or exc.__context__, RecursionError):
+            raise SqlRejected("SQL aninhado demais; simplifique a consulta.") from exc
         raise SqlRejected(f"SQL invalido: {str(exc).splitlines()[0]}") from exc
     if len(statements) != 1:
         raise SqlRejected("Envie exatamente uma instrucao SELECT.")
