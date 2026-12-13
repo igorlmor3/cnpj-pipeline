@@ -2,7 +2,7 @@
 
 Pipeline ETL em lote sobre os dados abertos do CNPJ da Receita Federal do Brasil. O objetivo do projeto é tratar um dataset público grande (alvo de 5 a 10 GB de dado bruto) com problemas reais de qualidade: arquivos sem cabeçalho, separador `;`, encoding `ISO-8859-1`, vírgula decimal, datas em texto e valores sentinela.
 
-Status: versão pública no ar, com o site em https://igorlmor3.github.io/cnpj-pipeline/. O pipeline (raw, bronze, silver e gold) foi executado sobre quatro meses reais (2026-07 a 2026-10), com todas as verificações de qualidade passando em cada um, e a gold foi publicada na AWS (S3, Glue e Athena) e consultada com SQL. O agente de texto para SQL foi avaliado com o modelo real (conjunto reservado `validacao`: 24 de 25 na primeira execução; `holdout` em cinco repetições: 119 de 120) e sua API pública está publicada na AWS, com limite de perguntas por visitante, teto de gasto e chave de desligamento. O site em React (pasta [site/](site/README.md)) está publicado no GitHub Pages, com as respostas gravadas do agente e a caixa de perguntas ao vivo. Seguem no [Roadmap](#roadmap) a execução do pipeline na nuvem (nível 2) e o teste de desempenho em amostra grande.
+Status: versão pública no ar, com o site em https://igorlmor3.github.io/cnpj-pipeline/. O pipeline (raw, bronze, silver e gold) foi executado sobre quatro meses reais (2026-07 a 2026-10), com todas as verificações de qualidade passando em cada um, e a gold foi publicada na AWS (S3, Glue e Athena) e consultada com SQL. O agente de texto para SQL foi avaliado com o modelo real (conjunto reservado `validacao`: 24 de 25 na primeira execução; `holdout` em cinco repetições: 119 de 120) e sua API pública está publicada na AWS, com limite de perguntas por visitante, teto de gasto e chave de desligamento. O site em React (pasta [site/](site/README.md)) está publicado no GitHub Pages, com as respostas gravadas do agente e a caixa de perguntas ao vivo. A execução do pipeline na nuvem (nível 2, em uma tarefa do ECS Fargate) foi aplicada e medida com o mês 2026-10. Seguem no [Roadmap](#roadmap) o teste de desempenho em amostra grande, a comparação com Glue e PySpark e um conjunto de avaliação maior para o agente.
 
 ## Fonte dos dados
 
@@ -44,7 +44,7 @@ O projeto tem cinco frentes. O pipeline, a publicação na AWS (nível 1), a an�
    - Nível 1: o pipeline continua rodando localmente e publica o Parquet (bronze, silver e gold) em um bucket S3, com o mesmo particionamento por `reference_month`. Um catálogo no AWS Glue e consultas no Athena permitem rodar SQL sobre os dados na nuvem. A infraestrutura é descrita em Terraform (`infra/`), com um usuário IAM restrito ao bucket e alerta de orçamento. O código tem testes com clientes simulados e o ambiente já foi aplicado em uma conta real, com a gold do mês 2026-10 publicada e consultada no Athena. Veja [Publicação na AWS (nível 1)](#publicação-na-aws-nível-1).
    - Nível 2: o pipeline passa a rodar na nuvem, em uma tarefa do ECS Fargate. A tarefa baixa os dados da Receita, roda as camadas no disco de trabalho dela e publica a gold no S3, com o acesso feito pelo papel IAM da tarefa, sem chaves. O código (tarefa com limite de tempo e checagem de disco, teste de acesso à Receita e disparador), a imagem `Dockerfile.cloud` e o módulo Terraform foram testados com clientes simulados e aplicados em uma conta real. O mês 2026-10 foi processado de ponta a ponta na tarefa (4 vCPUs, 16 GiB) em 2 h 23 min, das quais 1 h 20 min de download, a cerca de US$ 0,60 pelo preço de lista, e a gold publicada tem as mesmas 73.809.379 linhas no fato da execução local, conferidas no Athena. Os passos e as medições estão em [infra/README.md](infra/README.md#nível-2-o-pipeline-no-ecs-fargate).
 3. **Análise e insights (primeira versão pronta).** Um relatório com os principais achados sobre o cadastro de empresas, gerado a partir da camada gold, em [docs/analysis/2026-10.md](docs/analysis/2026-10.md): perfil por porte e natureza jurídica, Simples e MEI por UF, crescimento de aberturas por setor e a distorção que as eleições municipais causam na série de aberturas. A evolução entre quatro meses (2026-07 a 2026-10) tem relatório próprio em [docs/analysis/evolucao_2026-07_a_2026-10.md](docs/analysis/evolucao_2026-07_a_2026-10.md). O site público com gráficos está em [site/](site/README.md).
-4. **Agente de IA para perguntas sobre os dados (implementado, com API pública).** Um agente de texto para SQL: o modelo recebe o esquema da gold, escreve uma consulta, ela roda em modo somente leitura e o resultado é explicado em linguagem natural. Embeddings ficam restritos a partes pequenas, como busca por descrição de CNAE ou natureza jurídica. O agente só enxerga tabelas permitidas e toda consulta passa por validação antes de executar. A API pública é uma função na AWS Lambda com limite de perguntas por visitante e por dia, teto de gasto e uma chave de desligamento; os passos de publicação estão em [infra/README.md](infra/README.md).
+4. **Agente de IA para perguntas sobre os dados (implementado, com API pública).** Um agente de texto para SQL: o modelo recebe o esquema da gold, escreve uma consulta, ela roda em modo somente leitura e o resultado é explicado em linguagem natural. Embeddings ficam restritos a partes pequenas, como busca por descrição de CNAE ou natureza jurídica. O agente só enxerga tabelas permitidas e toda consulta passa por validação antes de executar. A API pública é uma função na AWS Lambda com limite de perguntas por visitante e por dia, teto de gasto e uma chave de desligamento; os passos de publicação estão em [infra/README.md](infra/README.md). As mesmas ferramentas, pela mesma guarda, também são oferecidas por um [servidor MCP](#servidor-mcp) local, para uso no Claude Code e em outros clientes MCP.
 5. **Site em React com Tailwind (publicado no GitHub Pages).** Uma página pública no estilo de catálogo, com a análise, gráficos a partir de agregados pré-calculados e o agente de perguntas. Hospedagem estática, fora da AWS, para não depender do prazo do plano gratuito. Veja [site/README.md](site/README.md).
 
 Princípios que valem para todas as frentes:
@@ -87,7 +87,7 @@ As escolhas feitas para cada decisão, com as alternativas consideradas, estão 
 │   ├── gold.py            silver para gold: construção, verificações de qualidade e manifesto
 │   ├── quality.py         verificações de qualidade sobre a silver e entre camadas, e tempos medidos
 │   ├── cloud/             publicação no S3 (publish.py) e tabelas/consultas no Athena (athena.py)
-│   ├── agent/             agente de texto para SQL: guarda, contexto, executores, cliente do modelo, laço, gasto, avaliação e gravador de respostas de exemplo
+│   ├── agent/             agente de texto para SQL: guarda, contexto, executores, cliente do modelo, laço, gasto, avaliação, gravador de respostas de exemplo e servidor MCP
 │   ├── api/               função da API pública do agente: limites, orçamento, interruptor e empacotamento
 │   ├── site_export.py     exportação de agregados da gold para JSON (dados do site)
 │   ├── sample.py          gerador de zips sintéticos com defeitos plantados
@@ -284,6 +284,29 @@ O nível 1 mantém o processamento local e leva o resultado para a nuvem. O pass
 - `python -m cnpj_pipeline.cloud.athena create-tables`: cria as tabelas externas da silver (`silver_<tabela>`) ou, com `--layer gold --month AAAA-MM`, da gold (`gold_<modelo>`, com as colunas lidas do manifesto da gold), com partition projection em `reference_month` (sem crawler e sem `MSCK REPAIR`). Testes conferem que as colunas do DDL batem com o Parquet que cada camada realmente grava. O subcomando `query` executa consultas.
 
 O suporte à AWS é opcional: `python -m pip install -e ".[aws]"`. Os testes usam clientes simulados e não exigem conta nem rede.
+
+## Servidor MCP
+
+Um cliente MCP (Claude Code, Claude Desktop e outros) pode consultar a gold local com as mesmas ferramentas do agente. O servidor roda por stdio, não chama nenhum modelo, não precisa de chave de API e oferece três ferramentas:
+
+| Ferramenta | O que faz |
+|---|---|
+| `describe_tables` | tabelas, colunas, meses, regras do SQL e ressalvas do cadastro |
+| `run_sql` | um `SELECT` sobre os marts e as dimensões |
+| `search_docs` | busca BM25 na documentação, só no público `public`, com a fonte de cada trecho |
+
+- **Mesma fronteira do agente.** O `run_sql` passa pela mesma guarda de SQL e roda no mesmo executor DuckDB; o fato por estabelecimento e os arquivos do disco não são acessíveis, e o mês é fixado pelo programa. Os 74 ataques do catálogo da suíte de injeção, enviados pelo protocolo MCP, voltam todos recusados.
+- **Equivalência com o agente avaliado.** As 107 consultas de referência das perguntas de um mês da avaliação devolvem pelo servidor exatamente o texto que o executor do agente produz.
+- **Só leitura e observável.** As ferramentas levam as anotações MCP de só leitura, e cada chamada gera uma linha de JSON no stderr com a ferramenta, a situação, o tempo, as linhas e um hash do SQL, sem o texto da consulta.
+- **Conferido em cliente real.** Um teste fala com o servidor por stdio, como processo separado; no Claude Code 2.1.346, `claude mcp list` mostrou o servidor como conectado.
+
+```bash
+pip install -e ".[mcp]"
+python -m cnpj_pipeline.demo
+claude mcp add cnpj-gold -- "$(which python)" -m cnpj_pipeline.agent.mcp_server --gold-dir "$(pwd)/data/sample/gold"
+```
+
+Esse exemplo usa os dados sintéticos da demonstração. Para os dados reais, aponte `--gold-dir` para a pasta `data/gold`. Sem `--month`, vale o mês mais recente, e os demais meses da gold podem ser comparados. Opções: `--no-docs` (sem `search_docs`) e `--timeout` (segundos por consulta, padrão 30). As decisões do desenho estão em [docs/agent_design.md](docs/agent_design.md#servidor-mcp).
 
 ## Orquestração (Airflow)
 
@@ -500,6 +523,7 @@ Limites desta medição: 24 a 32 perguntas por conjunto é uma amostra pequena (
 - [x] Agente de IA, testes mais duros da guarda: testes de propriedades com Hypothesis (incluindo uma comparação do resultado com e sem os dados proibidos) e uma suíte de injeção de prompt com um modelo simulado que obedece a qualquer ordem; acharam e corrigiram 4 falhas da guarda (funções sem restrição, `ON 1 = 1`, `RecursionError`, `SELECT` vazio), em [docs/agent_design.md](docs/agent_design.md#testes-de-propriedade-e-suíte-de-injeção-de-prompt)
 - [x] Agente de IA, avaliação como portão do CI: as consultas de referência dos seis conjuntos, o hash do prompt, as perguntas e as consultas medidas são conferidos a cada mudança, sem modelo e sem custo, contra uma base com a execução real de cada conjunto (`agent/eval_gate.py`, testado; em [docs/agent_design.md](docs/agent_design.md#avaliação-como-portão-do-ci))
 - [x] Agente de IA, relatório de uma página com método, números com intervalo, custo, latência e limites ([docs/agent_report.md](docs/agent_report.md))
+- [x] Servidor MCP (stdio) com `describe_tables`, `run_sql` e `search_docs`, pela mesma guarda do agente, com anotações de só leitura, registro por chamada, a suíte de injeção passada pelo protocolo e teste de equivalência com as 107 consultas de referência de um mês (`agent/mcp_server.py`, testado e conectado ao Claude Code)
 
 ## Dados e licença
 

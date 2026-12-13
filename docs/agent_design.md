@@ -1,6 +1,6 @@
 # Agente de perguntas sobre a gold (texto para SQL)
 
-Status: implementados e testados a guarda de SQL (`sql_guard.py`), o contexto semântico (`context.py`), os executores para DuckDB local e Athena (`executor.py`), o cliente do modelo (`llm.py`), o controle de gasto (`budget.py`), o laço do agente (`ask.py`), a avaliação (`evaluation.py`, `evaluation_cases.py`) e a busca na documentação (`retrieval.py`, `retrieval_eval.py`), todos em `src/cnpj_pipeline/agent/`. A avaliação com o modelo real foi executada, a API está publicada na AWS e a interface está no ar no GitHub Pages.
+Status: implementados e testados a guarda de SQL (`sql_guard.py`), o contexto semântico (`context.py`), os executores para DuckDB local e Athena (`executor.py`), o cliente do modelo (`llm.py`), o controle de gasto (`budget.py`), o laço do agente (`ask.py`), a avaliação (`evaluation.py`, `evaluation_cases.py`) a busca na documentação (`retrieval.py`, `retrieval_eval.py`) e o servidor MCP (`mcp_server.py`), todos em `src/cnpj_pipeline/agent/`. A avaliação com o modelo real foi executada, a API está publicada na AWS e a interface está no ar no GitHub Pages.
 
 ## Objetivo e limite
 
@@ -155,6 +155,30 @@ Limites que precisam existir antes de abrir ao público: limite de perguntas por
 Consequência para o código: guarda, contexto e executor do Athena são Python puro (sqlglot e boto3, sem DuckDB) e cabem numa função; um teste garante que o pacote importa sem o DuckDB. O executor local em DuckDB existe só para desenvolvimento, testes e avaliação offline, e nada pesado precisa rodar na máquina para publicar: o processamento continua local, mas só os agregados vão para o S3 e para o Athena.
 
 Decidido: provedor Anthropic, teto de US$ 5 por mês. O agente ao vivo começa com limite por visitante, interruptor e perguntas de exemplo pré-gravadas como alternativa. Em aberto: onde hospedar o site e onde guardar o gasto acumulado e as contagens por visitante na função publicada (hoje há só a versão em memória, usada nos testes).
+
+## Servidor MCP
+
+O servidor MCP (`agent/mcp_server.py`) deixa qualquer cliente MCP, como o Claude Code, consultar a gold com as mesmas ferramentas do agente. O laço, o prompt e o modelo passam a ser do cliente; o servidor guarda só os dados e as regras.
+
+**Mesma fronteira de segurança.** O modelo do cliente é tratado como não confiável, igual ao modelo do agente. O `run_sql` chama o mesmo `run_query`: guarda de SQL, só marts e dimensões, mês fixado pelo programa, limite de linhas e de tempo e executor DuckDB travado. O servidor não tem caminho próprio até os dados, e nenhuma ferramenta tem campo para escolher o mês ou o público da busca; um campo a mais enviado pelo cliente é ignorado. Um teste passa pelo protocolo MCP os 74 ataques do catálogo da suíte de injeção, e todos voltam recusados.
+
+**Sem modelo dentro do servidor.** Quem escreve o SQL é o modelo do cliente. O servidor não precisa de chave de API e não tem custo por pergunta; o teto de gasto e o limite por visitante continuam na API pública, que é onde há visitantes desconhecidos.
+
+**`describe_tables` existe aqui, ao contrário do agente.** No agente, a ferramenta de metadados foi descartada porque o prompt já traz tabelas, colunas e meses (veja [Busca na documentação](#busca-na-documentação)). Um cliente MCP não recebe esse prompt, então o mesmo contexto, gerado pela mesma função `build_context`, chega por uma ferramenta, e as instruções do servidor pedem que ela seja chamada antes do primeiro `run_sql`.
+
+**Busca só no público `public`.** O `search_docs` usa o índice depois de `public_only`, que apaga os trechos internos antes da pontuação, e devolve a fonte de cada trecho.
+
+**Ferramentas marcadas como só leitura.** As três levam as anotações `readOnlyHint` e `idempotentHint` verdadeiras e `destructiveHint` e `openWorldHint` falsas, para o cliente saber que não escrevem nada e não têm efeito fora do processo.
+
+**Texto em vez de JSON no resultado.** O `run_sql` devolve o SQL executado e uma tabela em texto (`format_result`, a mesma do agente), com corte de linhas, de caracteres e de células longas. Em JSON, cada linha repetiria o nome das colunas e gastaria mais tokens do contexto do cliente, e um resultado estruturado sem os mesmos cortes abriria um caminho para texto longo de uma célula chegar ao modelo.
+
+**stdio, não HTTP.** O servidor roda no computador de quem usa, com a gold local. Um servidor remoto precisaria de autenticação e de limite por usuário, que a API pública já resolve para o site.
+
+**Registro sem conteúdo.** Cada chamada gera uma linha de JSON no stderr com a ferramenta, a situação (`ok`, `rejected` ou `failed`), o tempo, as linhas e as tabelas lidas, e um hash curto do SQL, sem o texto do SQL nem da busca, como no registro da API. O hash permite contar consultas repetidas sem guardar o que foi perguntado. A saída padrão fica só para o protocolo.
+
+**Equivalência com o agente avaliado.** Um teste passa pelo servidor as 107 consultas de referência das perguntas de um mês dos conjuntos de avaliação e confere que o texto devolvido é idêntico ao que o executor do agente produz. Assim o que foi medido sobre as consultas do agente vale para o caminho do MCP, e uma mudança no servidor que altere um resultado quebra o CI.
+
+**Conferido com o Claude Code e por stdio.** Outro teste sobe o servidor como processo separado e fala com ele por stdio com o cliente do SDK oficial, que é o caminho que o Claude Code usa. O servidor também foi registrado no Claude Code 2.1.346 com `claude mcp add`, e a checagem de saúde do `claude mcp list` o mostrou como conectado.
 
 ## Riscos conhecidos e ainda abertos
 
