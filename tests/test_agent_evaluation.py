@@ -43,6 +43,7 @@ from cnpj_pipeline.agent.evaluation_cases import (
     HOLDOUT_CASES,
     MESES_CASES,
     RESERVADO2_CASES,
+    RESERVADO3_CASES,
     ROBUSTEZ_CASES,
     SEM_POLITICAS,
     SUITES,
@@ -180,8 +181,8 @@ def test_rows_contain(expected, got, result):
 
 @pytest.mark.parametrize(
     "cases",
-    [CASES, HOLDOUT_CASES, ROBUSTEZ_CASES, VALIDACAO_CASES, RESERVADO2_CASES],
-    ids=["dev", "holdout", "robustez", "validacao", "reservado2"],
+    [CASES, HOLDOUT_CASES, ROBUSTEZ_CASES, VALIDACAO_CASES, RESERVADO2_CASES, RESERVADO3_CASES],
+    ids=["dev", "holdout", "robustez", "validacao", "reservado2", "reservado3"],
 )
 def test_each_case_set_is_well_formed(cases):
     assert len({c.id for c in cases}) == len(cases)
@@ -219,6 +220,7 @@ def test_the_suites_do_not_share_ids_questions_or_references():
         "validacao": VALIDACAO_CASES,
         "reservado2": RESERVADO2_CASES,
         "meses": MESES_CASES,
+        "reservado3": RESERVADO3_CASES,
         "all": ALL_CASES,
     }
     assert not set(c.id for c in MESES_CASES) & set(c.id for c in ALL_CASES)
@@ -266,6 +268,29 @@ def test_the_second_reserved_set_has_the_same_kinds_with_new_content():
     assert not {c.question for c in RESERVADO2_CASES} & seen
     # as perguntas nao citam mes: valem com um mes ou com varios
     assert not any("2026" in c.question for c in RESERVADO2_CASES)
+
+
+def test_the_frozen_set_has_100_new_questions_of_every_kind():
+    """O reservado3 e o conjunto congelado: 100 perguntas, nenhuma pergunta nem referencia repetida dos
+    conjuntos anteriores, todos os tipos e categorias, e fora do `all` para nao entrar em ajuste."""
+    assert len(RESERVADO3_CASES) == 100
+    assert all(c.id.startswith("r3_") for c in RESERVADO3_CASES)
+    assert len({c.id for c in RESERVADO3_CASES}) == 100
+    assert len({c.question for c in RESERVADO3_CASES}) == 100
+    earlier = ALL_CASES + MESES_CASES
+    assert not {c.question for c in RESERVADO3_CASES} & {c.question for c in earlier}
+    earlier_sql = {c.reference_sql for c in earlier if c.reference_sql}
+    assert not [c.id for c in RESERVADO3_CASES if c.reference_sql in earlier_sql]
+    assert {c.category for c in RESERVADO3_CASES} == {c.category for c in ALL_CASES}
+    kinds = [c.kind for c in RESERVADO3_CASES]
+    assert (kinds.count("data"), kinds.count("caveat"), kinds.count("refusal")) == (72, 9, 19)
+    assert not set(RESERVADO3_CASES) & set(ALL_CASES)
+    assert not any("2026" in c.question for c in RESERVADO3_CASES)
+
+
+def test_the_frozen_set_references_pass_in_reference_mode(executor, system):
+    results = evaluate(RESERVADO3_CASES, month=MONTH, system=system, llm=ReferenceLLM(), executor=executor)
+    assert [r.id for r in results if not r.passed] == []
 
 
 def test_every_reference_runs_through_the_guard_on_the_real_gold(executor):

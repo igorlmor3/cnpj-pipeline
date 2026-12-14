@@ -33,7 +33,14 @@ from cnpj_pipeline.agent.ask import Answer, ask, build_system_prompt
 from cnpj_pipeline.agent.budget import HAIKU_5_5, Budget, Pricing
 from cnpj_pipeline.agent.context import TABLES
 from cnpj_pipeline.agent.eval_stats import bootstrap_interval, wilson_interval
-from cnpj_pipeline.agent.evaluation_cases import ALL_CASES, MESES_CASES, SUITES, EvalCase, by_id
+from cnpj_pipeline.agent.evaluation_cases import (
+    ALL_CASES,
+    MESES_CASES,
+    RESERVADO3_CASES,
+    SUITES,
+    EvalCase,
+    by_id,
+)
 from cnpj_pipeline.agent.executor import DuckDBExecutor, Executor, run_query
 from cnpj_pipeline.agent.faithfulness import check_answer
 from cnpj_pipeline.agent.llm import DEFAULT_MODEL, LLMClient, LLMTurn, ToolCall, tools_for
@@ -261,7 +268,7 @@ def evaluate(
 class ReferenceLLM:
     """Responde cada pergunta com a consulta de referencia do caso. Nao gasta nada."""
 
-    def __init__(self, cases: tuple[EvalCase, ...] = ALL_CASES + MESES_CASES) -> None:
+    def __init__(self, cases: tuple[EvalCase, ...] = ALL_CASES + MESES_CASES + RESERVADO3_CASES) -> None:
         self._by_question = {c.question: c for c in cases}
 
     def step(self, system: str, messages: list[dict[str, Any]], *, max_tokens: int) -> LLMTurn:
