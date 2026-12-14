@@ -100,10 +100,10 @@ def discover_sources(root: Path, rules: Sequence[DocRule] = DEFAULT_RULES) -> li
     root = root.resolve()
     candidates: list[str] = []
     for path in root.rglob("*.md"):
-        rel = path.relative_to(root)
-        if path.is_symlink() or any(part in IGNORED_DIRS for part in rel.parts[:-1]):
+        relative = path.relative_to(root)
+        if path.is_symlink() or any(part in IGNORED_DIRS for part in relative.parts[:-1]):
             continue
-        candidates.append(rel.as_posix())
+        candidates.append(relative.as_posix())
 
     chosen: dict[str, DocRule] = {}
     for rel in sorted(candidates):

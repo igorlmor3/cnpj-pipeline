@@ -179,8 +179,8 @@ def make_estabelecimentos(rng: random.Random, n_empresas: int) -> list[str]:
                 ]
             )
     template = list(rows[0])
-    for ordem, dv in INVALID_ESTAB_KEYS:  # ordem ou digito verificador invalidos
-        rows.append([f"{1:08d}", ordem, dv, *template[3:]])
+    for bad_order, bad_check_digits in INVALID_ESTAB_KEYS:  # ordem ou digito verificador invalidos
+        rows.append([f"{1:08d}", bad_order, bad_check_digits, *template[3:]])
     return [_line(r) for r in rows]
 
 

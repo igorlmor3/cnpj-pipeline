@@ -35,6 +35,7 @@ import duckdb
 
 from cnpj_pipeline import config
 from cnpj_pipeline.download import MONTH_RE
+from cnpj_pipeline.duck import DuckConfig, fetch_row, fetch_value
 from cnpj_pipeline.gold_models import CNAE_ORG_POLITICA, MODEL_NAMES, MODELS, MODELS_BY_NAME, Model
 from cnpj_pipeline.silver import silver_path
 
@@ -87,7 +88,7 @@ def _view(con: duckdb.DuckDBPyConnection, name: str, path: Path) -> None:
 
 
 def _scalar(con: duckdb.DuckDBPyConnection, sql: str) -> int:
-    value = con.execute(sql).fetchone()[0]
+    value = fetch_value(con.execute(sql))
     return int(value) if value is not None else 0
 
 
@@ -314,7 +315,7 @@ def run_checks(
     if needs <= available:
         cur = con.execute(ORPHAN_QUERY)
         names = [d[0] for d in cur.description]
-        values = cur.fetchone()
+        values = fetch_row(cur)
         results.append(
             CheckResult(
                 "fato_chaves_sem_correspondencia",
@@ -422,7 +423,7 @@ def run(
 
     selected = [m for m in MODELS if models is None or m.name in _with_dependents(models)]
     tmp_root.mkdir(parents=True, exist_ok=True)
-    options: dict[str, str | int] = {
+    options: DuckConfig = {
         "memory_limit": memory_limit,
         "temp_directory": str(tmp_root / "duckdb_spill"),
     }

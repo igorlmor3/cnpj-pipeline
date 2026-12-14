@@ -208,15 +208,15 @@ def _month_subquery(name: str, alias: str, months: tuple[str, ...]) -> exp.Subqu
     return exp.Subquery(this=inner, alias=exp.TableAlias(this=exp.to_identifier(alias)))
 
 
-def _is_month_column(node: exp.Expression) -> bool:
+def _is_month_column(node: exp.Expr) -> bool:
     return isinstance(node, exp.Column) and node.name.lower() == MONTH_COLUMN
 
 
-def _mentions_month(node: exp.Expression) -> bool:
+def _mentions_month(node: exp.Expr) -> bool:
     return any(_is_month_column(c) for c in node.find_all(exp.Column))
 
 
-def _conjuncts(condition: exp.Expression) -> list[exp.Expression]:
+def _conjuncts(condition: exp.Expr) -> list[exp.Expr]:
     if isinstance(condition, exp.Paren):
         return _conjuncts(condition.this)
     if isinstance(condition, exp.And):
@@ -253,7 +253,7 @@ def _sums_across_months(select: exp.Select) -> bool:
         return False
     if _pins_one_month(select.args.get("where")):
         return False
-    aggregates: list[exp.Expression] = []
+    aggregates: list[exp.Expr] = []
     for node in select.find_all(exp.AggFunc, exp.Window):
         if node.find_ancestor(exp.Select) is not select:
             continue  # pertence a uma subconsulta, que tem o seu proprio escopo

@@ -10,7 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
+
+if TYPE_CHECKING:  # o SDK so e importado quando o modelo real e usado
+    from anthropic.types import MessageParam, ToolParam
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 TOOL_NAME = "run_sql"
@@ -108,8 +111,8 @@ class AnthropicClient:
                 model=self.model,
                 max_tokens=max_tokens,
                 system=system,
-                tools=self._tools,
-                messages=messages,
+                tools=cast("list[ToolParam]", self._tools),
+                messages=cast("list[MessageParam]", messages),
             )
         except sdk.AuthenticationError as exc:
             raise LLMError("a credencial do provedor do modelo foi recusada") from exc

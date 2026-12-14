@@ -37,6 +37,7 @@ import duckdb
 
 from cnpj_pipeline import config
 from cnpj_pipeline.download import MONTH_RE
+from cnpj_pipeline.duck import DuckConfig, fetch_value
 from cnpj_pipeline.gold import gold_path
 from cnpj_pipeline.gold_models import SITUACAO_ATIVA, SITUACOES_CADASTRAIS, meta_sql
 
@@ -89,7 +90,7 @@ def _q(value: str) -> str:
 
 
 def _scalar(con: duckdb.DuckDBPyConnection, sql: str) -> int:
-    value = con.execute(sql).fetchone()[0]
+    value = fetch_value(con.execute(sql))
     return int(value) if value is not None else 0
 
 
@@ -377,7 +378,7 @@ def build_month(
         return None
 
     tmp_root.mkdir(parents=True, exist_ok=True)
-    options: dict[str, str | int] = {
+    options: DuckConfig = {
         "memory_limit": memory_limit,
         "temp_directory": str(tmp_root / "duckdb_spill"),
     }

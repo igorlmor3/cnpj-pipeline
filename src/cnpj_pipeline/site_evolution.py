@@ -171,7 +171,7 @@ def month_movements(
     def total(where: str) -> int:
         return int(one(con, f"SELECT coalesce(sum(estabelecimentos), 0) AS n FROM {src} WHERE {where}")["n"])
 
-    resumo = {
+    resumo: dict[str, Any] = {
         "mes": month,
         "mes_anterior": previous,
         "novos": total("movimento = 'novo'"),

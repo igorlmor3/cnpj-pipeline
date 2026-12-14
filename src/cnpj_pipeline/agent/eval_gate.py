@@ -125,6 +125,14 @@ def write_baseline(
     return payload_out
 
 
+def baseline_months(baseline: dict[str, object], default: str) -> tuple[str, ...]:
+    """Meses da base (os da avaliacao com varios meses); sem eles, so o mes padrao."""
+    declared = baseline.get("months")
+    if isinstance(declared, list) and declared:
+        return tuple(str(m) for m in declared)
+    return (default,)
+
+
 def load_baseline(path: Path) -> dict[str, object]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -190,7 +198,7 @@ def baseline_findings(
     findings: list[Finding] = []
     runs = baseline["runs"]
     assert isinstance(runs, dict)
-    months = tuple(baseline.get("months") or (month,))  # type: ignore[arg-type]
+    months = baseline_months(baseline, month)
     if baseline.get("month") != month:
         findings.append(
             Finding(ERROR, "base", "-", f"a base e do mes {baseline.get('month')} e o portao roda em {month}")
@@ -287,7 +295,7 @@ def _guard_rejections(
 
 def check(*, gold_dir: Path, baseline_path: Path, root: Path, month: str = DEFAULT_MONTH) -> list[Finding]:
     baseline = load_baseline(baseline_path)
-    months = tuple(baseline.get("months") or (month,))  # type: ignore[arg-type]
+    months = baseline_months(baseline, month)
     findings = reference_findings(gold_dir, month=month, months=months)
     findings += baseline_findings(baseline, gold_dir=gold_dir, root=root, month=month)
     return findings

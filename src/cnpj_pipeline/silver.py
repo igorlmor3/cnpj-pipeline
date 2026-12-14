@@ -36,6 +36,7 @@ import duckdb
 
 from cnpj_pipeline import config
 from cnpj_pipeline.download import MONTH_RE, normalize_tables
+from cnpj_pipeline.duck import DuckConfig, fetch_row, fetch_value
 from cnpj_pipeline.schemas import columns_for
 from cnpj_pipeline.silver_rules import (
     DEDUP_KEYS,
@@ -246,9 +247,7 @@ def process_table(
 
     if out.exists() and not force:
         result.status = STATUS_SKIPPED
-        result.rows_out = con.execute(f"SELECT count(*) FROM read_parquet({_q(out.as_posix())})").fetchone()[
-            0
-        ]
+        result.rows_out = fetch_value(con.execute(f"SELECT count(*) FROM read_parquet({_q(out.as_posix())})"))
         result.parquet_bytes = out.stat().st_size
         log.info("%s: silver ja existe, pulando (use --force para refazer)", table)
         return result
@@ -261,7 +260,7 @@ def process_table(
     )
 
     stats_sql, labels = column_stats_query(table)
-    stats = con.execute(stats_sql).fetchone()
+    stats = fetch_row(con.execute(stats_sql))
     result.rows_in, result.invalid_key_rows = stats[0], stats[1]
     columns: dict[str, dict] = {
         c: {"type": output_type(RULES[table][c]), "rule": RULES[table][c]} for c in columns_for(table)
@@ -271,7 +270,7 @@ def process_table(
     result.columns = columns
 
     dup_sql = duplicates_query(table)
-    result.duplicate_rows_removed = int(con.execute(dup_sql).fetchone()[0]) if dup_sql else 0
+    result.duplicate_rows_removed = int(fetch_value(con.execute(dup_sql))) if dup_sql else 0
     has_duplicates = result.duplicate_rows_removed > 0
 
     quarantined = result.invalid_key_rows + result.duplicate_rows_removed
@@ -298,7 +297,7 @@ def process_table(
     copy_to_parquet(con, silver_query(table, processed_at, has_duplicates), tmp)
     tmp.replace(out)
 
-    result.rows_out = con.execute(f"SELECT count(*) FROM read_parquet({_q(out.as_posix())})").fetchone()[0]
+    result.rows_out = fetch_value(con.execute(f"SELECT count(*) FROM read_parquet({_q(out.as_posix())})"))
     expected = result.rows_in - quarantined
     if result.rows_out != expected:
         out.unlink(missing_ok=True)
@@ -401,7 +400,7 @@ def run(
         return 1
 
     tmp_root.mkdir(parents=True, exist_ok=True)
-    options: dict[str, str | int] = {
+    options: DuckConfig = {
         "memory_limit": memory_limit,
         "temp_directory": str(tmp_root / "duckdb_spill"),
     }

@@ -31,6 +31,7 @@ import duckdb
 
 from cnpj_pipeline import config
 from cnpj_pipeline.download import MONTH_RE, normalize_tables
+from cnpj_pipeline.duck import DuckConfig, fetch_row, fetch_value
 from cnpj_pipeline.schemas import columns_for
 
 log = logging.getLogger("cnpj_pipeline.profiling")
@@ -148,8 +149,9 @@ def profile_column(con: duckdb.DuckDBPyConnection, view: str, column: str, total
     c = _ident(column)
     sentinel_list = ", ".join(_q(s) for s in SENTINELS)
 
-    row = con.execute(
-        f"""
+    row = fetch_row(
+        con.execute(
+            f"""
         SELECT count({c}),
                approx_count_distinct({c}),
                min(length({c})),
@@ -160,7 +162,8 @@ def profile_column(con: duckdb.DuckDBPyConnection, view: str, column: str, total
                count(*) FILTER (WHERE contains({c}, chr(65533)))
         FROM {view}
         """
-    ).fetchone()
+        )
+    )
     non_null, distinct, min_len, max_len = row[0], row[1], row[2], row[3]
 
     info: dict = {
@@ -208,15 +211,17 @@ def profile_column(con: duckdb.DuckDBPyConnection, view: str, column: str, total
     if _is_date_column(column):
         parsed = f"try_strptime({c}, '%Y%m%d')"
         strict = f"regexp_matches({c}, '^[0-9]{{8}}$')"
-        valid, sentinel, low, high = con.execute(
-            f"""
+        valid, sentinel, low, high = fetch_row(
+            con.execute(
+                f"""
             SELECT count(*) FILTER (WHERE {strict} AND {parsed} IS NOT NULL),
                    count(*) FILTER (WHERE {c} IN ('0', '00000000')),
                    strftime(min(CASE WHEN {strict} THEN {parsed} END), '%Y-%m-%d'),
                    strftime(max(CASE WHEN {strict} THEN {parsed} END), '%Y-%m-%d')
             FROM {view}
             """
-        ).fetchone()
+            )
+        )
         info["date"] = {
             "valid": valid,
             "sentinel_zero": sentinel,
@@ -226,14 +231,16 @@ def profile_column(con: duckdb.DuckDBPyConnection, view: str, column: str, total
         }
 
     if column in DECIMAL_COMMA_COLUMNS:
-        matching, with_dot, max_value = con.execute(
-            f"""
+        matching, with_dot, max_value = fetch_row(
+            con.execute(
+                f"""
             SELECT count(*) FILTER (WHERE regexp_matches({c}, '^[0-9]+,[0-9]+$')),
                    count(*) FILTER (WHERE contains({c}, '.')),
                    max(try_cast(replace({c}, ',', '.') AS DOUBLE))
             FROM {view}
             """
-        ).fetchone()
+            )
+        )
         info["decimal_comma"] = {
             "matching": matching,
             "not_matching": non_null - matching,
@@ -264,7 +271,7 @@ def profile_table(
     else:
         con.execute(f"CREATE OR REPLACE VIEW {view} AS SELECT * FROM {source}")
 
-    total = con.execute(f"SELECT count(*) FROM {view}").fetchone()[0]
+    total = fetch_value(con.execute(f"SELECT count(*) FROM {view}"))
     log.info("%s: perfilando %d linha(s) em %d arquivo(s)", table, total, n_files)
 
     columns = {}
@@ -284,13 +291,15 @@ def profile_table(
     key = KEYS.get(table)
     if key:
         key_cols = ", ".join(_ident(k) for k in key)
-        dup_keys, dup_rows = con.execute(
-            f"""
+        dup_keys, dup_rows = fetch_row(
+            con.execute(
+                f"""
             SELECT count(*), coalesce(sum(n), 0) FROM (
                 SELECT count(*) AS n FROM {view} GROUP BY {key_cols} HAVING count(*) > 1
             )
             """
-        ).fetchone()
+            )
+        )
         result["key"] = {
             "columns": list(key),
             "duplicated_keys": dup_keys,
@@ -313,8 +322,9 @@ def check_relations(con: duckdb.DuckDBPyConnection, bronze_dir: Path, month: str
         child_src = parquet_glob(bronze_dir, child, month).as_posix()
         parent_src = parquet_glob(bronze_dir, parent, month).as_posix()
         cc, pc = _ident(child_col), _ident(parent_col)
-        checked, orphans = con.execute(
-            f"""
+        checked, orphans = fetch_row(
+            con.execute(
+                f"""
             SELECT count(*) FILTER (WHERE c.{cc} IS NOT NULL),
                    count(*) FILTER (WHERE c.{cc} IS NOT NULL AND p.k IS NULL)
             FROM read_parquet({_q(child_src)}, hive_partitioning=false) c
@@ -323,7 +333,8 @@ def check_relations(con: duckdb.DuckDBPyConnection, bronze_dir: Path, month: str
                 FROM read_parquet({_q(parent_src)}, hive_partitioning=false)
             ) p ON c.{cc} = p.k
             """
-        ).fetchone()
+            )
+        )
         findings.append(
             {
                 "child": child,
@@ -497,7 +508,7 @@ def run(
     month_out = out_dir / month
     month_out.mkdir(parents=True, exist_ok=True)
 
-    options: dict[str, str | int] = {"memory_limit": memory_limit}
+    options: DuckConfig = {"memory_limit": memory_limit}
     if threads:
         options["threads"] = threads
     con = duckdb.connect(config=options)

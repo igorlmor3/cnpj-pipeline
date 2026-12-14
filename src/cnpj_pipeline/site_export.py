@@ -419,7 +419,7 @@ def build_overview(con: duckdb.DuckDBPyConnection, month: str, min_cell: int) ->
     for group in (todas, sem):
         group["pct_simples"] = pct(group["optantes_simples"], group["empresas_ativas"])
         group["pct_mei"] = pct(group["optantes_mei"], group["empresas_ativas"])
-    top = ufs[0] if ufs else {"uf": None, "n": 0}
+    top: dict[str, Any] = ufs[0] if ufs else {"uf": None, "n": 0}
     data = {
         "estabelecimentos_ativos": ativos,
         "empresas_ativas_org_politica": emp_pol,

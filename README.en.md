@@ -142,6 +142,8 @@ pip install -e ".[dev]"
 python -m cnpj_pipeline.download --month 2026-11 --dry-run
 ```
 
+Code quality checks, the same ones as in CI: `ruff check .` (lint), `mypy` (types, configured in `pyproject.toml`, over all of `src/`) and `pytest -q`.
+
 ## Download
 
 `python -m cnpj_pipeline.download` downloads the files of a reference month to `data/raw/<YYYY-MM>/`.

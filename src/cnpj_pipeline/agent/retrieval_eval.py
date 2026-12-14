@@ -22,6 +22,7 @@ import sys
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 
 from cnpj_pipeline.agent.eval_stats import wilson_interval
 from cnpj_pipeline.agent.retrieval import (
@@ -136,6 +137,16 @@ def corpus_fingerprint(sources: list[Source]) -> str:
     return digest.hexdigest()[:12]
 
 
+class ReportFields(TypedDict):
+    """Campos que identificam uma execucao nos dois relatorios (Markdown e JSON)."""
+
+    suite: str
+    audience: str
+    generated_on: str
+    fingerprint: str
+    chunks: int
+
+
 def render_report(
     outcomes: list[Outcome],
     *,
@@ -231,19 +242,20 @@ def run(
     index = index or built
     audiences = AUDIENCES if audience == "all" else frozenset({PUBLIC})
     outcomes = evaluate_retrieval(SUITES[suite], index, list(index.chunks), audiences=audiences)
-    fields = {
-        "suite": suite,
-        "audience": audience,
-        "generated_on": datetime.now(UTC).date().isoformat(),
-        "fingerprint": corpus_fingerprint(sources),
-        "chunks": len(index.chunks),
-    }
+    fingerprint = corpus_fingerprint(sources)
+    fields = ReportFields(
+        suite=suite,
+        audience=audience,
+        generated_on=datetime.now(UTC).date().isoformat(),
+        fingerprint=fingerprint,
+        chunks=len(index.chunks),
+    )
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
         stem = f"{suite}_{audience}"
         (out_dir / f"{stem}.md").write_text(render_report(outcomes, **fields), encoding="utf-8")
         (out_dir / f"{stem}.json").write_text(results_json(outcomes, **fields), encoding="utf-8")
-    return outcomes, fields["fingerprint"]
+    return outcomes, fingerprint
 
 
 def main(argv: list[str] | None = None) -> int:

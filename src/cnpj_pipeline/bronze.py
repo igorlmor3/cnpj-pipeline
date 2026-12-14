@@ -39,6 +39,7 @@ import duckdb
 
 from cnpj_pipeline import config
 from cnpj_pipeline.download import MONTH_RE, normalize_tables
+from cnpj_pipeline.duck import DuckConfig, fetch_value
 from cnpj_pipeline.schemas import columns_for
 
 log = logging.getLogger("cnpj_pipeline.bronze")
@@ -173,8 +174,8 @@ def convert_csv(
     )
     tmp_out.replace(out_path)
 
-    rows = con.execute(f"SELECT count(*) FROM read_parquet({_q(str(out_path))})").fetchone()[0]
-    rejected = con.execute("SELECT count(DISTINCT line) FROM reject_errors").fetchone()[0]
+    rows = fetch_value(con.execute(f"SELECT count(*) FROM read_parquet({_q(str(out_path))})"))
+    rejected = fetch_value(con.execute("SELECT count(DISTINCT line) FROM reject_errors"))
 
     if rejected:
         rejects_path.parent.mkdir(parents=True, exist_ok=True)
@@ -270,9 +271,9 @@ def process_zip(
 
             if out_path.exists() and not force:
                 con = duckdb.connect()
-                result.rows = con.execute(
-                    f"SELECT count(*) FROM read_parquet({_q(str(out_path))})"
-                ).fetchone()[0]
+                result.rows = fetch_value(
+                    con.execute(f"SELECT count(*) FROM read_parquet({_q(str(out_path))})")
+                )
                 con.close()
                 result.parquet_bytes = out_path.stat().st_size
                 result.status = STATUS_SKIPPED
@@ -283,7 +284,7 @@ def process_zip(
             started = time.perf_counter()
             try:
                 check_layout(csv_path, columns)
-                config_options: dict[str, str | int] = {
+                config_options: DuckConfig = {
                     "memory_limit": memory_limit,
                     "temp_directory": str(tmp_dir / "duckdb_spill"),
                 }
