@@ -209,3 +209,18 @@ def test_a_real_client_talks_to_the_cli_over_stdio(gold_root):
     names, result = asyncio.run(run())
     assert names == {"describe_tables", "run_sql"}
     assert not result.is_error and "SP" in result.content[0].text
+
+
+def test_search_docs_can_use_the_hybrid_search_over_public_chunks_only(gold_root):
+    from test_hybrid import TrigramEmbedder
+
+    from cnpj_pipeline.agent.retrieval import build_index
+
+    embedder = TrigramEmbedder()
+    hybrid = mcp_server.create_server(gold_root, docs_root=ROOT, emit=lambda _: None, embedder=embedder)
+    assert embedder.documents_seen  # os vetores dos trechos foram calculados
+    public_chunks = [c for c in build_index(ROOT)[0].chunks if c.audience == "public"]
+    assert len(embedder.documents_seen) == len(public_chunks)  # so os trechos publicos viram vetores
+    is_error, text = call(hybrid, "search_docs", {"query": "por que DuckDB"})
+    assert not is_error and "fonte:" in text
+    assert "infra/README.md" not in text and "orchestration/README.md" not in text

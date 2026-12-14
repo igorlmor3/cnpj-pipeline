@@ -89,7 +89,7 @@ The choices made for each decision, with the alternatives considered, are in [do
 │   ├── gold.py            silver to gold: build, quality checks and manifest
 │   ├── quality.py         quality checks over silver and across layers, and measured timings
 │   ├── cloud/             publishing to S3 (publish.py) and tables/queries in Athena (athena.py)
-│   ├── agent/             text-to-SQL agent: guard, context, executors, model client, loop, spend, evaluation, example-answer recorder and MCP server
+│   ├── agent/             text-to-SQL agent: guard, context, executors, model client, loop, spend, evaluation, example-answer recorder, documentation search (BM25, dense and hybrid) and MCP server
 │   ├── api/               function of the agent's public API: limits, budget, switch and packaging
 │   ├── site_export.py     exports gold aggregates to JSON (the site's data)
 │   ├── sample.py          generator of synthetic zips with planted defects
@@ -297,7 +297,7 @@ An MCP client (Claude Code, Claude Desktop and others) can query the local gold 
 |---|---|
 | `describe_tables` | tables, columns, months, SQL rules and registry caveats |
 | `run_sql` | a single `SELECT` over the marts and dimensions |
-| `search_docs` | BM25 search over the documentation, only in the `public` audience, with the source of each passage |
+| `search_docs` | search over the documentation (BM25, or hybrid with embeddings), only in the `public` audience, with the source of each passage |
 
 - **Same boundary as the agent.** `run_sql` goes through the same SQL guard and runs in the same DuckDB executor; the per-establishment fact table and files on disk are not reachable, and the month is pinned by the program. All 74 attacks in the injection suite's catalog, sent over the MCP protocol, come back refused.
 - **Equivalence with the evaluated agent.** The 107 reference queries for the single-month evaluation questions return through the server exactly the text the agent's executor produces.
@@ -310,7 +310,7 @@ python -m cnpj_pipeline.demo
 claude mcp add cnpj-gold -- "$(which python)" -m cnpj_pipeline.agent.mcp_server --gold-dir "$(pwd)/data/sample/gold"
 ```
 
-This example uses the demo's synthetic data. For the real data, point `--gold-dir` to the `data/gold` folder. Without `--month`, the most recent month applies, and the other months in the gold layer can be compared. Options: `--no-docs` (no `search_docs`) and `--timeout` (seconds per query, default 30). The design decisions are in [docs/agent_design.md](docs/agent_design.md#servidor-mcp).
+This example uses the demo's synthetic data. For the real data, point `--gold-dir` to the `data/gold` folder. Without `--month`, the most recent month applies, and the other months in the gold layer can be compared. Options: `--no-docs` (no `search_docs`), `--timeout` (seconds per query, default 30) and `--embedder intfloat/multilingual-e5-large` (hybrid search in `search_docs`, with the `dense` extra: `pip install -e ".[dense]"`). The design decisions are in [docs/agent_design.md](docs/agent_design.md#servidor-mcp).
 
 ## Orchestration (Airflow)
 
@@ -356,6 +356,16 @@ python -m cnpj_pipeline.quality --month 2026-10 --quick    # skips the heavy che
 Each check is blocking (the command exits with code 1) or informational (it only records the count and proportion). The report `docs/quality/<month>.md` holds only counts, the timing of each layer read from the manifests and the machine specification. `--quick` skips the checks that require grouping or joining the whole large tables. The tests use synthetic data and trigger each error on purpose to check that the rule detects it.
 
 ## Measured results
+
+Four reference months processed end to end (2026-07 to 2026-10), each a complete snapshot of the registry, with every quality check passing in each month. The numbers come from each month's bronze manifest (`data/bronze/_manifest_<month>.json`) and the size of the downloaded zips.
+
+| Month | Zips | Uncompressed CSV | Rows | Rows rejected in bronze |
+| --- | --- | --- | --- | --- |
+| 2026-07 | 7.1 GiB | 26.3 GiB | 218,827,030 | 0 |
+| 2026-08 | 7.2 GiB | 26.5 GiB | 220,339,195 | 0 |
+| 2026-09 | 7.2 GiB | 26.7 GiB | 222,197,007 | 0 |
+| 2026-10 | 7.3 GiB | 26.9 GiB | 223,636,289 | 0 |
+| **Total** | **28.8 GiB** | **106.4 GiB** | **884,999,521** | **0** |
 
 First complete run, over the 2026-10 reference month (files `K3241.K03200Y*.D61010`, published by the Receita in October 2026). The numbers come from the manifests `data/bronze/_manifest_2026-10.json`, `data/silver/_manifest_2026-10.json` and `data/gold/_manifest_2026-10.json`.
 
@@ -528,6 +538,7 @@ Limits of this measurement: 24 to 32 questions per set is a small sample (one mo
 - [x] AI agent, evaluation as a CI gate: the reference queries of the six sets, the prompt hash, the questions and the measured queries are checked on every change, with no model and no cost, against a baseline holding the real run of each set (`agent/eval_gate.py`, tested; in [docs/agent_design.md](docs/agent_design.md#avaliação-como-portão-do-ci))
 - [x] AI agent, one-page report with method, numbers with intervals, cost, latency and limits ([docs/agent_report.md](docs/agent_report.md))
 - [x] MCP server (stdio) with `describe_tables`, `run_sql` and `search_docs`, through the same guard as the agent, with read-only annotations, per-call logging, the injection suite passed over the protocol and an equivalence test with the 107 reference queries of one month (`agent/mcp_server.py`, tested and connected to Claude Code)
+- [x] Hybrid search measured against BM25: three embedding models fused by RRF and a reranker, with the audience filter applied before scoring in every piece and the decision rule fixed before the measurement; the BM25 + e5-large hybrid passed (19 of 22 in `dev` and 16 of 20 in `reservado`, against 16 and 14 for BM25, without losing any `reservado` question) and went into the MCP server; the Lambda API keeps BM25 because of the model size (`agent/hybrid.py`, `agent/retrieval_compare.py`, [report](docs/retrieval_eval/comparison.md) and decision in [docs/agent_design.md](docs/agent_design.md#busca-na-documentação))
 
 ## Data and license
 

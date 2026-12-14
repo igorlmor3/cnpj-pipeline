@@ -40,7 +40,8 @@ from cnpj_pipeline import config
 from cnpj_pipeline.agent.ask import format_result
 from cnpj_pipeline.agent.context import TABLES, build_context
 from cnpj_pipeline.agent.executor import DuckDBExecutor, QueryFailed, run_query
-from cnpj_pipeline.agent.retrieval import PUBLIC, build_index, format_hits, public_only
+from cnpj_pipeline.agent.hybrid import DenseIndex, Embedder, HybridRetriever
+from cnpj_pipeline.agent.retrieval import PUBLIC, Retriever, build_index, format_hits, public_only
 from cnpj_pipeline.agent.sql_guard import MONTH_RE, SqlRejected
 from cnpj_pipeline.cloud.athena import AthenaError, gold_columns
 
@@ -86,9 +87,11 @@ def create_server(
     docs_root: Path | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
     emit: Emit = emit_stderr,
+    embedder: Embedder | None = None,
 ) -> MCPServer:
     """Monta o servidor. Sem `month`, o padrao e o mes mais recente da gold; os meses com manifesto
-    podem ser consultados e comparados. Sem `docs_root`, search_docs nao e oferecida."""
+    podem ser consultados e comparados. Sem `docs_root`, search_docs nao e oferecida. Com `embedder`,
+    search_docs usa a busca hibrida (BM25 e densa fundidas por RRF) sobre os mesmos trechos publicos."""
     months = manifest_months(gold_dir)
     if not months:
         raise ValueError(f"nenhum manifesto da gold em {gold_dir}; rode a camada gold antes")
@@ -143,6 +146,9 @@ def create_server(
     if docs_root is not None:
         index, _ = build_index(docs_root)
         index = public_only(index)  # o indice do servidor nem guarda trechos de outro publico
+        retriever: Retriever = index
+        if embedder is not None:
+            retriever = HybridRetriever([index, DenseIndex(index.chunks, embedder)])
 
         @server.tool(title="Buscar na documentacao", annotations=READ_ONLY, structured_output=False)
         def search_docs(query: str) -> str:
@@ -153,7 +159,7 @@ def create_server(
             if not query:
                 log("search_docs", "rejected", started)
                 raise ToolError("informe o que buscar")
-            hits = index.search(query, audiences={PUBLIC}, k=DOC_HITS)
+            hits = retriever.search(query, audiences={PUBLIC}, k=DOC_HITS)
             log("search_docs", "ok", started, hits=len(hits))
             return format_hits(hits)
 
@@ -167,13 +173,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--docs-root", type=Path, default=config.PROJECT_ROOT, help="raiz do repositorio")
     parser.add_argument("--no-docs", action="store_true", help="nao oferece search_docs")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="segundos por consulta")
+    parser.add_argument(
+        "--embedder",
+        help="modelo do fastembed para a busca hibrida em search_docs (extra dense), por exemplo "
+        "intfloat/multilingual-e5-large; sem ele, BM25",
+    )
     args = parser.parse_args(argv)
+    embedder: Embedder | None = None
+    if args.embedder and not args.no_docs:
+        from cnpj_pipeline.agent.local_models import FastEmbedEmbedder
+
+        embedder = FastEmbedEmbedder(
+            args.embedder, cache_dir=args.docs_root.resolve() / "build" / "embeddings"
+        )
     try:
         server = create_server(
             args.gold_dir.resolve(),
             month=args.month,
             docs_root=None if args.no_docs else args.docs_root.resolve(),
             timeout_s=args.timeout,
+            embedder=embedder,
         )
     except (ValueError, AthenaError) as exc:
         print(f"erro: {exc}", file=sys.stderr)

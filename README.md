@@ -89,7 +89,7 @@ As escolhas feitas para cada decisão, com as alternativas consideradas, estão 
 │   ├── gold.py            silver para gold: construção, verificações de qualidade e manifesto
 │   ├── quality.py         verificações de qualidade sobre a silver e entre camadas, e tempos medidos
 │   ├── cloud/             publicação no S3 (publish.py) e tabelas/consultas no Athena (athena.py)
-│   ├── agent/             agente de texto para SQL: guarda, contexto, executores, cliente do modelo, laço, gasto, avaliação, gravador de respostas de exemplo e servidor MCP
+│   ├── agent/             agente de texto para SQL: guarda, contexto, executores, cliente do modelo, laço, gasto, avaliação, gravador de respostas de exemplo, busca na documentação (BM25, densa e híbrida) e servidor MCP
 │   ├── api/               função da API pública do agente: limites, orçamento, interruptor e empacotamento
 │   ├── site_export.py     exportação de agregados da gold para JSON (dados do site)
 │   ├── sample.py          gerador de zips sintéticos com defeitos plantados
@@ -297,7 +297,7 @@ Um cliente MCP (Claude Code, Claude Desktop e outros) pode consultar a gold loca
 |---|---|
 | `describe_tables` | tabelas, colunas, meses, regras do SQL e ressalvas do cadastro |
 | `run_sql` | um `SELECT` sobre os marts e as dimensões |
-| `search_docs` | busca BM25 na documentação, só no público `public`, com a fonte de cada trecho |
+| `search_docs` | busca na documentação (BM25 ou híbrida com embeddings), só no público `public`, com a fonte de cada trecho |
 
 - **Mesma fronteira do agente.** O `run_sql` passa pela mesma guarda de SQL e roda no mesmo executor DuckDB; o fato por estabelecimento e os arquivos do disco não são acessíveis, e o mês é fixado pelo programa. Os 74 ataques do catálogo da suíte de injeção, enviados pelo protocolo MCP, voltam todos recusados.
 - **Equivalência com o agente avaliado.** As 107 consultas de referência das perguntas de um mês da avaliação devolvem pelo servidor exatamente o texto que o executor do agente produz.
@@ -310,7 +310,7 @@ python -m cnpj_pipeline.demo
 claude mcp add cnpj-gold -- "$(which python)" -m cnpj_pipeline.agent.mcp_server --gold-dir "$(pwd)/data/sample/gold"
 ```
 
-Esse exemplo usa os dados sintéticos da demonstração. Para os dados reais, aponte `--gold-dir` para a pasta `data/gold`. Sem `--month`, vale o mês mais recente, e os demais meses da gold podem ser comparados. Opções: `--no-docs` (sem `search_docs`) e `--timeout` (segundos por consulta, padrão 30). As decisões do desenho estão em [docs/agent_design.md](docs/agent_design.md#servidor-mcp).
+Esse exemplo usa os dados sintéticos da demonstração. Para os dados reais, aponte `--gold-dir` para a pasta `data/gold`. Sem `--month`, vale o mês mais recente, e os demais meses da gold podem ser comparados. Opções: `--no-docs` (sem `search_docs`), `--timeout` (segundos por consulta, padrão 30) e `--embedder intfloat/multilingual-e5-large` (busca híbrida em `search_docs`, com o extra `dense`: `pip install -e ".[dense]"`). As decisões do desenho estão em [docs/agent_design.md](docs/agent_design.md#servidor-mcp).
 
 ## Orquestração (Airflow)
 
@@ -356,6 +356,16 @@ python -m cnpj_pipeline.quality --month 2026-10 --quick    # pula as verificaç�
 Cada verificação é bloqueante (o comando termina com código 1) ou informativa (só registra a contagem e a proporção). O relatório `docs/quality/<mês>.md` traz apenas contagens, os tempos de cada camada lidos dos manifestos e a especificação da máquina. `--quick` pula as verificações que exigem agrupar ou juntar as tabelas grandes inteiras. Os testes usam dados sintéticos e provocam cada erro de propósito para conferir que a regra o detecta.
 
 ## Resultados medidos
+
+Quatro meses de referência processados do começo ao fim (2026-07 a 2026-10), cada um uma fotografia completa do cadastro, com todas as verificações de qualidade aprovadas em cada mês. Os números vêm dos manifestos da bronze de cada mês (`data/bronze/_manifest_<mês>.json`) e do tamanho dos zips baixados.
+
+| Mês | Zips | CSV descompactado | Linhas | Linhas rejeitadas na bronze |
+| --- | --- | --- | --- | --- |
+| 2026-07 | 7,1 GiB | 26,3 GiB | 218.827.030 | 0 |
+| 2026-08 | 7,2 GiB | 26,5 GiB | 220.339.195 | 0 |
+| 2026-09 | 7,2 GiB | 26,7 GiB | 222.197.007 | 0 |
+| 2026-10 | 7,3 GiB | 26,9 GiB | 223.636.289 | 0 |
+| **Total** | **28,8 GiB** | **106,4 GiB** | **884.999.521** | **0** |
 
 Primeira execução completa, sobre o mês de referência 2026-10 (arquivos `K3241.K03200Y*.D61010`, publicados pela Receita em outubro de 2026). Os números vêm dos manifestos `data/bronze/_manifest_2026-10.json`, `data/silver/_manifest_2026-10.json` e `data/gold/_manifest_2026-10.json`.
 
@@ -528,6 +538,7 @@ Limites desta medição: 24 a 32 perguntas por conjunto é uma amostra pequena (
 - [x] Agente de IA, avaliação como portão do CI: as consultas de referência dos seis conjuntos, o hash do prompt, as perguntas e as consultas medidas são conferidos a cada mudança, sem modelo e sem custo, contra uma base com a execução real de cada conjunto (`agent/eval_gate.py`, testado; em [docs/agent_design.md](docs/agent_design.md#avaliação-como-portão-do-ci))
 - [x] Agente de IA, relatório de uma página com método, números com intervalo, custo, latência e limites ([docs/agent_report.md](docs/agent_report.md))
 - [x] Servidor MCP (stdio) com `describe_tables`, `run_sql` e `search_docs`, pela mesma guarda do agente, com anotações de só leitura, registro por chamada, a suíte de injeção passada pelo protocolo e teste de equivalência com as 107 consultas de referência de um mês (`agent/mcp_server.py`, testado e conectado ao Claude Code)
+- [x] Busca híbrida medida contra o BM25: três modelos de embedding em fusão por RRF e um reranker, com o filtro por público antes da pontuação em cada peça e a regra de decisão fixada antes da medição; a híbrida BM25 + e5-large passou (19 de 22 no `dev` e 16 de 20 no `reservado`, contra 16 e 14 do BM25, sem perder nenhuma pergunta do `reservado`) e entrou no servidor MCP; a API na Lambda continua com o BM25 pelo tamanho do modelo (`agent/hybrid.py`, `agent/retrieval_compare.py`, [relatório](docs/retrieval_eval/comparison.md) e decisão em [docs/agent_design.md](docs/agent_design.md#busca-na-documentação))
 
 ## Dados e licença
 

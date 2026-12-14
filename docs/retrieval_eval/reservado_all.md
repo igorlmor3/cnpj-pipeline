@@ -1,6 +1,6 @@
 # Avaliação da recuperação: conjunto reservado, público all
 
-Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 trechos; versão do corpus `43052b1032cb`). Sem modelo e sem custo.
+Gerado em 2026-12-14. Busca BM25 sobre a documentação do repositório (430 trechos; versão do corpus `b545528fd4b2`). Sem modelo e sem custo.
 
 ## Resumo
 
@@ -37,8 +37,8 @@ Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 tre
 **r_linhas_fato** (fora dos 5 primeiros): Quantas linhas tem a tabela fato da gold?
 
 - docs/architecture.md, seção Arquitetura e decisões > Decisões em aberto
-- README.md, seção cnpj-pipeline > Camada gold
 - docs/agent_design.md, seção Agente de perguntas sobre a gold (texto para SQL) > Objetivo e limite
+- README.md, seção cnpj-pipeline > Camada gold
 
 **r_tempo_consulta** (fora dos 5 primeiros): Quanto tempo uma consulta pode levar antes de ser cancelada?
 

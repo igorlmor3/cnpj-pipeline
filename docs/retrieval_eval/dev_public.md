@@ -1,6 +1,6 @@
 # Avaliação da recuperação: conjunto dev, público public
 
-Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 trechos; versão do corpus `43052b1032cb`). Sem modelo e sem custo.
+Gerado em 2026-12-14. Busca BM25 sobre a documentação do repositório (430 trechos; versão do corpus `b545528fd4b2`). Sem modelo e sem custo.
 
 ## Resumo
 
@@ -9,8 +9,8 @@ Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 tre
 | Perguntas com fonte neste público | 22 de 24 |
 | Acerto nos 1 primeiros | 12 de 22 (54,5%; intervalo de 95%: 34,7% a 73,1%) |
 | Acerto nos 3 primeiros | 16 de 22 (72,7%; intervalo de 95%: 51,8% a 86,8%) |
-| Acerto nos 5 primeiros | 18 de 22 (81,8%; intervalo de 95%: 61,5% a 92,7%) |
-| MRR@5 | 0,659 |
+| Acerto nos 5 primeiros | 19 de 22 (86,4%; intervalo de 95%: 66,7% a 95,3%) |
+| MRR@5 | 0,668 |
 | Resultados de público não permitido | 0 |
 
 ## Por categoria (acerto nos 3 primeiros)
@@ -30,8 +30,8 @@ Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 tre
 **d_gold_sem_contato** (posição 4): A gold tem nomes, endereços ou telefones?
 
 - docs/agent_design.md, seção Agente de perguntas sobre a gold (texto para SQL) > Decisões
-- README.md, seção cnpj-pipeline > Camada gold
 - docs/data_quality_rules.md, seção Catálogo de regras de qualidade de dados > Regras da camada silver
+- README.md, seção cnpj-pipeline > Camada gold
 
 **d_digito_verificador** (posição 4): Quantos CNPJs tinham dígito verificador inválido no mês real?
 
@@ -57,7 +57,7 @@ Gerado em 2026-11-21. Busca BM25 sobre a documentação do repositório (414 tre
 - README.md, seção cnpj-pipeline > Arquitetura planejada
 - docs/data_quality_rules.md, seção Catálogo de regras de qualidade de dados > Premissas de leitura
 
-**d_estabelecimento_nao_e_empresa** (fora dos 5 primeiros): Estabelecimento é a mesma coisa que empresa nos marts?
+**d_estabelecimento_nao_e_empresa** (posição 5): Estabelecimento é a mesma coisa que empresa nos marts?
 
 - README.md, seção cnpj-pipeline > Resultados medidos > Camada gold
 - README.md, seção cnpj-pipeline > Camada gold
