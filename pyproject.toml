@@ -25,6 +25,9 @@ mcp = [
     "mcp>=2",
     "sqlglot>=25.0",
 ]
+dense = [
+    "fastembed>=0.5",
+]
 dev = [
     "pytest>=8.0",
     "hypothesis>=6.100",
@@ -58,7 +61,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 warn_unreachable = true
 
-# O boto3 e o Airflow sao dependencias opcionais, fora do extra `dev`.
+# O boto3, o Airflow e o fastembed sao dependencias opcionais, fora do extra `dev`.
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "airflow.*"]
+module = ["boto3.*", "botocore.*", "airflow.*", "fastembed.*"]
 ignore_missing_imports = true
