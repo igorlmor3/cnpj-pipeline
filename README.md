@@ -1,5 +1,7 @@
 # cnpj-pipeline
 
+English: [README.en.md](README.en.md).
+
 Pipeline ETL em lote sobre os dados abertos do CNPJ da Receita Federal do Brasil. O objetivo do projeto é tratar um dataset público grande (alvo de 5 a 10 GB de dado bruto) com problemas reais de qualidade: arquivos sem cabeçalho, separador `;`, encoding `ISO-8859-1`, vírgula decimal, datas em texto e valores sentinela.
 
 Status: versão pública no ar, com o site em https://igorlmor3.github.io/cnpj-pipeline/. O pipeline (raw, bronze, silver e gold) foi executado sobre quatro meses reais (2026-07 a 2026-10), com todas as verificações de qualidade passando em cada um, e a gold foi publicada na AWS (S3, Glue e Athena) e consultada com SQL. O agente de texto para SQL foi avaliado com o modelo real (conjunto reservado `validacao`: 24 de 25 na primeira execução; `holdout` em cinco repetições: 119 de 120) e sua API pública está publicada na AWS, com limite de perguntas por visitante, teto de gasto e chave de desligamento. O site em React (pasta [site/](site/README.md)) está publicado no GitHub Pages, com as respostas gravadas do agente e a caixa de perguntas ao vivo. A execução do pipeline na nuvem (nível 2, em uma tarefa do ECS Fargate) foi aplicada e medida com o mês 2026-10. Seguem no [Roadmap](#roadmap) o teste de desempenho em amostra grande, a comparação com Glue e PySpark e um conjunto de avaliação maior para o agente.
