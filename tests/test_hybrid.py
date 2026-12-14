@@ -11,6 +11,7 @@ from cnpj_pipeline.agent.hybrid import (
     HybridRetriever,
     passage_text,
     reciprocal_rank_fusion,
+    windows,
 )
 from cnpj_pipeline.agent.retrieval import INTERNAL, PUBLIC, BM25Index, Chunk, Hit, fold
 from cnpj_pipeline.agent.retrieval_compare import paired, sign_test
@@ -131,6 +132,52 @@ def test_dense_handles_a_zero_vector():
     hits = DenseIndex(CHUNKS, Zero()).search("qualquer", audiences={PUBLIC}, k=2)
     assert [h.score for h in hits] == [0.0, 0.0]
     assert [h.chunk.id for h in hits] == ["doc.md#1", "doc.md#2"]  # empate: ordem do indice
+
+
+# --------------------------------------------------------------------------- #
+# Janelas
+# --------------------------------------------------------------------------- #
+
+
+def _words(n: int) -> str:
+    return " ".join(f"p{i}" for i in range(n))
+
+
+def test_windows_cover_the_whole_chunk_with_half_overlap():
+    chunk = _chunk(1, _words(100), heading="Titulo")
+    pieces = windows(chunk, 60)
+    assert [p.split()[1] for p in pieces] == ["p0", "p30", "p60"]
+    assert all(p.startswith("Titulo\n\n") for p in pieces)
+    assert pieces[-1].endswith("p99")
+    assert all(len(p.split()) <= 61 for p in pieces)  # titulo + 60 palavras
+
+
+def test_windows_short_and_empty_chunks():
+    assert windows(_chunk(1, _words(10)), 60) == [_words(10)]
+    assert windows(_chunk(1, _words(60)), 60) == [_words(60)]
+    assert windows(_chunk(1, "", heading="So titulo"), 60) == ["So titulo\n\n"]
+    with pytest.raises(ValueError, match="positivo"):
+        windows(_chunk(1, "x"), 0)
+
+
+def test_windowed_index_scores_a_chunk_by_its_best_window():
+    filler = _words(80)
+    late = _chunk(1, f"{filler} recusa fixa do visitante")  # o assunto so aparece no fim
+    other = _chunk(2, f"{filler} gold sem telefones")
+    hits = DenseIndex([late, other], TrigramEmbedder(), window=40).search(
+        "recusa fixa do visitante", audiences={PUBLIC}, k=2
+    )
+    assert hits[0].chunk.id == "doc.md#1"
+    assert len({h.chunk.id for h in hits}) == 2  # um resultado por trecho, nao por janela
+
+
+def test_windowed_public_results_do_not_depend_on_internal_chunks():
+    public = [c for c in CHUNKS if c.audience == PUBLIC]
+    for query in ("segredo da conta", "csv memoria"):
+        a = DenseIndex(CHUNKS, TrigramEmbedder(), window=4).search(query, audiences={PUBLIC}, k=5)
+        b = DenseIndex(public, TrigramEmbedder(), window=4).search(query, audiences={PUBLIC}, k=5)
+        assert [(h.chunk.id, round(h.score, 9)) for h in a] == [(h.chunk.id, round(h.score, 9)) for h in b]
+        assert all(h.chunk.audience == PUBLIC for h in a)
 
 
 # --------------------------------------------------------------------------- #
@@ -278,13 +325,15 @@ def test_compare_report_on_the_repository_docs_with_test_models():
     root = Path(__file__).resolve().parents[1]
     index, _ = build_index(root)
     chunks = list(index.chunks)
-    configs = list(build_configs(chunks, index, [TrigramEmbedder()], [KeywordReranker("duckdb")]))
+    configs = list(build_configs(chunks, index, [TrigramEmbedder()], [KeywordReranker("duckdb")], window=60))
     assert [name for name, _, _ in configs] == [
         "bm25",
         "bm25 + rerank palavra-chave",
         "densa trigramas",
         "híbrida bm25 + trigramas",
         "híbrida bm25 + trigramas + rerank palavra-chave",
+        "densa trigramas, janelas de 60 palavras",
+        "híbrida bm25 + trigramas, janelas de 60 palavras",
     ]
     results = [evaluate_config(name, r, chunks, setup) for name, r, setup in configs]
     assert all(o.leaked == 0 for res in results for run_ in res.runs for o in run_.outcomes)

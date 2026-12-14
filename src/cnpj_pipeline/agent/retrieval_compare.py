@@ -115,7 +115,12 @@ def evaluate_config(
 
 
 def build_configs(
-    chunks: list[Chunk], bm25: Retriever, embedders: Sequence[Embedder], rerankers: Sequence[Reranker]
+    chunks: list[Chunk],
+    bm25: Retriever,
+    embedders: Sequence[Embedder],
+    rerankers: Sequence[Reranker],
+    *,
+    window: int | None = None,
 ) -> Iterable[tuple[str, Retriever, float]]:
     """(nome, busca, segundos de preparo). O preparo da busca densa e o calculo dos vetores dos
     trechos (ou a leitura deles do cache)."""
@@ -134,6 +139,13 @@ def build_configs(
                 HybridRetriever([bm25, dense], reranker=reranker),
                 setup,
             )
+        if window:
+            start = time.perf_counter()
+            windowed = DenseIndex(chunks, embedder, window=window)
+            setup = time.perf_counter() - start
+            label = f"{embedder.name}, janelas de {window} palavras"
+            yield f"densa {label}", windowed, setup
+            yield f"híbrida bm25 + {label}", HybridRetriever([bm25, windowed]), setup
 
 
 def _pct(value: float) -> str:
@@ -235,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--embedder", action="append", default=[], help="modelo de embedding do fastembed")
     parser.add_argument("--reranker", action="append", default=[], help="cross-encoder do fastembed")
+    parser.add_argument(
+        "--window", type=int, help="tambem avalia cada embedder com os trechos em janelas de N palavras"
+    )
     parser.add_argument("--out", type=Path, default=Path("docs/retrieval_eval/comparison.md"))
     parser.add_argument("--cache-dir", type=Path, default=Path("build/embeddings"))
     args = parser.parse_args(argv)
@@ -247,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     rerankers: list[Reranker] = [FastEmbedReranker(n) for n in args.reranker]
 
     results = []
-    for name, retriever, setup in build_configs(chunks, index, embedders, rerankers):
+    for name, retriever, setup in build_configs(chunks, index, embedders, rerankers, window=args.window):
         print(f"avaliando: {name}", flush=True)
         results.append(evaluate_config(name, retriever, chunks, setup))
 

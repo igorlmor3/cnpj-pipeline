@@ -57,33 +57,63 @@ def passage_text(chunk: Chunk) -> str:
     return f"{chunk.heading}\n\n{chunk.text}" if chunk.heading else chunk.text
 
 
+def windows(chunk: Chunk, size: int) -> list[str]:
+    """Janelas de `size` palavras do corpo, com metade de sobreposicao, cada uma com o caminho de
+    titulos na frente. Modelos com limite curto de entrada (o MiniLM le 128 tokens) so veem o comeco
+    de um trecho longo; em janelas, leem o trecho inteiro em pedacos."""
+    if size <= 0:
+        raise ValueError("o tamanho da janela precisa ser positivo")
+    words = chunk.text.split()
+    step = max(1, size // 2)
+    starts = range(0, max(1, len(words) - size + step), step)
+    prefix = f"{chunk.heading}\n\n" if chunk.heading else ""
+    return [prefix + " ".join(words[i : i + size]) for i in starts if words[i : i + size]] or [
+        passage_text(chunk)
+    ]
+
+
 def _normalize(vector: Sequence[float]) -> list[float]:
     norm = math.sqrt(sum(x * x for x in vector))
     return [x / norm for x in vector] if norm > 0 else [0.0 for _ in vector]
 
 
 class DenseIndex:
-    """Vetores normalizados dos trechos; a busca e o produto interno com o vetor da pergunta."""
+    """Vetores normalizados dos trechos; a busca e o produto interno com o vetor da pergunta.
 
-    def __init__(self, chunks: Iterable[Chunk], embedder: Embedder) -> None:
+    Com `window`, cada trecho vira varias janelas de `window` palavras e a nota do trecho e a da sua
+    melhor janela. A unidade devolvida continua sendo o trecho, entao a avaliacao nao muda."""
+
+    def __init__(self, chunks: Iterable[Chunk], embedder: Embedder, *, window: int | None = None) -> None:
         self.chunks: tuple[Chunk, ...] = tuple(chunks)
         for chunk in self.chunks:
             if chunk.audience not in AUDIENCES:
                 raise ValueError(f"publico desconhecido em {chunk.id}: {chunk.audience!r}")
         self.embedder = embedder
-        vectors = embedder.embed_documents([passage_text(c) for c in self.chunks])
-        if len(vectors) != len(self.chunks):
+        self.window = window
+        texts: list[str] = []
+        self._owner: list[int] = []  # a que trecho pertence cada vetor
+        for i, chunk in enumerate(self.chunks):
+            pieces = windows(chunk, window) if window else [passage_text(chunk)]
+            texts.extend(pieces)
+            self._owner.extend([i] * len(pieces))
+        vectors = embedder.embed_documents(texts)
+        if len(vectors) != len(texts):
             raise ValueError("o modelo devolveu um numero de vetores diferente do de trechos")
         self._vectors = [_normalize(v) for v in vectors]
 
     def search(self, query: str, *, audiences: Iterable[str], k: int = 4) -> list[Hit]:
         allowed = frozenset(audiences) & AUDIENCES
-        visible = [i for i, c in enumerate(self.chunks) if c.audience in allowed]
+        visible = [j for j, owner in enumerate(self._owner) if self.chunks[owner].audience in allowed]
         if not visible or k <= 0:
             return []
         q = _normalize(self.embedder.embed_query(query))
-        scored = [(i, sum(a * b for a, b in zip(q, self._vectors[i], strict=True))) for i in visible]
-        ranked = sorted(scored, key=lambda item: (-item[1], item[0]))[:k]
+        best: dict[int, float] = {}
+        for j in visible:
+            score = sum(a * b for a, b in zip(q, self._vectors[j], strict=True))
+            owner = self._owner[j]
+            if owner not in best or score > best[owner]:
+                best[owner] = score
+        ranked = sorted(best.items(), key=lambda item: (-item[1], item[0]))[:k]
         return [Hit(self.chunks[i], score, rank) for rank, (i, score) in enumerate(ranked, 1)]
 
 
