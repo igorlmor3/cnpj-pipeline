@@ -51,10 +51,51 @@ def build_arguments(month: str, *, verify_bucket: str | None) -> dict[str, str]:
     return arguments
 
 
-def start(client: Any, *, job_name: str, workers: int, worker_type: str, arguments: dict[str, str]) -> str:
-    response = client.start_job_run(
-        JobName=job_name, Arguments=arguments, WorkerType=worker_type, NumberOfWorkers=workers
-    )
+START_RETRIES = 10
+START_DELAY_SECONDS = 30
+
+
+def is_busy(error: BaseException) -> bool:
+    """A Glue recusou o inicio porque o job ainda conta uma execucao anterior como ativa."""
+    if type(error).__name__ == "ConcurrentRunsExceededException":
+        return True
+    response = getattr(error, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    return code == "ConcurrentRunsExceededException"
+
+
+def start(
+    client: Any,
+    *,
+    job_name: str,
+    workers: int,
+    worker_type: str,
+    arguments: dict[str, str],
+    sleep: Callable[[float], None] | None = None,
+) -> str:
+    """Inicia a execucao. Logo depois de uma execucao terminar, a Glue pode demorar a liberar a vaga
+    (o job aceita uma execucao por vez): nesse caso espera e tenta de novo, sem iniciar duas."""
+    sleep = sleep or time.sleep
+    for attempt in range(START_RETRIES + 1):
+        try:
+            response = client.start_job_run(
+                JobName=job_name, Arguments=arguments, WorkerType=worker_type, NumberOfWorkers=workers
+            )
+            break
+        except Exception as error:
+            if not is_busy(error):
+                raise
+            if attempt == START_RETRIES:
+                raise JobError(
+                    "o job segue com uma execucao ativa; confira com `aws glue get-job-runs "
+                    f"--job-name {job_name}` e rode de novo quando terminar"
+                ) from error
+            print(
+                f"A Glue ainda conta uma execucao anterior; nova tentativa em {START_DELAY_SECONDS} s "
+                f"({attempt + 1}/{START_RETRIES})",
+                flush=True,
+            )
+            sleep(START_DELAY_SECONDS)
     run_id = response.get("JobRunId")
     if not run_id:
         raise JobError("a Glue nao devolveu o identificador da execucao")

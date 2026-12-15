@@ -92,6 +92,50 @@ def test_the_run_starts_with_the_workers_and_arguments_asked():
     ]
 
 
+class BusyThenFree(FakeGlue):
+    def __init__(self, busy_times: int, error=None) -> None:
+        super().__init__()
+        self.busy_times = busy_times
+        self.error = error
+        self.attempts = 0
+
+    def start_job_run(self, **kwargs):
+        self.attempts += 1
+        if self.attempts <= self.busy_times:
+            raise self.error or network_error("ConcurrentRunsExceededException")
+        return super().start_job_run(**kwargs)
+
+
+def test_a_start_refused_because_the_previous_run_is_still_counted_is_retried(capsys):
+    glue, clock = BusyThenFree(2), Clock()
+    run_id = run_job.start(glue, job_name="j", workers=5, worker_type="G.1X", arguments={}, sleep=clock.sleep)
+    assert run_id == "jr_abc" and glue.attempts == 3 and len(glue.started) == 1
+    assert clock.sleeps == [30, 30]
+    assert "nova tentativa" in capsys.readouterr().out
+
+
+def test_the_busy_job_is_recognised_by_the_error_code_too():
+    error = Exception("x")
+    error.response = {"Error": {"Code": "ConcurrentRunsExceededException"}}
+    glue = BusyThenFree(1, error=error)
+    run_job.start(glue, job_name="j", workers=2, worker_type="G.1X", arguments={}, sleep=Clock().sleep)
+    assert glue.attempts == 2
+
+
+def test_a_job_that_stays_busy_ends_with_the_command_to_check_the_runs():
+    glue = BusyThenFree(99)
+    with pytest.raises(run_job.JobError, match="get-job-runs"):
+        run_job.start(glue, job_name="j", workers=2, worker_type="G.1X", arguments={}, sleep=Clock().sleep)
+    assert glue.attempts == run_job.START_RETRIES + 1
+
+
+def test_other_start_errors_are_not_retried():
+    glue = BusyThenFree(1, error=ValueError("AccessDenied"))
+    with pytest.raises(ValueError):
+        run_job.start(glue, job_name="j", workers=2, worker_type="G.1X", arguments={}, sleep=Clock().sleep)
+    assert glue.attempts == 1
+
+
 def test_a_start_without_a_run_id_is_an_error():
     with pytest.raises(run_job.JobError, match="identificador"):
         run_job.start(FakeGlue(run_id=""), job_name="j", workers=2, worker_type="G.1X", arguments={})

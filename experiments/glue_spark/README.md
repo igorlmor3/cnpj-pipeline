@@ -4,6 +4,30 @@ Esta pasta compara o DuckDB, que o projeto usa, com o Spark em um caso concreto:
 
 O DuckDB já foi medido no mês 2026-10 (na tarefa do ECS Fargate de 4 vCPUs, a gold inteira levou 5 min 53 s; veja [infra/README.md](../../infra/README.md#execução-medida-2026-10)). Aqui o mesmo trabalho roda em um job da AWS Glue, com Spark 3.5.
 
+## Resultado medido (2026-10)
+
+Cinco execuções bem-sucedidas na Glue (Spark 3.5.4, workers G.1X de 4 vCPUs e 16 GB, um deles como driver), de 21 a 23 de novembro de 2026. Tempos dos resumos `_resumo_<data>.json` gravados pelo job; tempo cobrado (`ExecutionTime`) de `aws glue get-job-runs`; custo calculado a US$ 0,44 por DPU-hora, sem a fatura.
+
+| Configuração | Construção da gold | Fato (73.809.379 linhas) | Tempo cobrado | Custo | Conferência com o DuckDB |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Glue, 5 workers, com conferência | 177,7 s | 102,3 s | 270 s | US$ 0,165 | 9 de 9 tabelas iguais |
+| Glue, 5 workers, com conferência | 183,8 s | 103,0 s | 280 s | US$ 0,171 | 9 de 9 tabelas iguais |
+| Glue, 2 workers | 515,2 s | 408,1 s | 587 s | US$ 0,143 | não rodada |
+| Glue, 5 workers | 181,0 s | 103,0 s | 230 s | US$ 0,141 | não rodada |
+| Glue, 10 workers | 134,2 s | 53,6 s | 181 s | US$ 0,221 | não rodada |
+| DuckDB, tarefa Fargate de 4 vCPUs e 16 GiB | 353 s (gold inteira, 13 modelos) | | 353 s | cerca de US$ 0,025 | referência |
+
+O custo do DuckDB é a fração da tarefa do Fargate gasta na gold, ao preço de cerca de US$ 0,25 por hora calculado em [infra/README.md](../../infra/README.md#execução-medida-2026-10).
+
+O que os números mostram:
+
+- **O resultado é o mesmo.** Nas execuções com `--verify`, as 9 tabelas saíram iguais às da gold do DuckDB: as pequenas linha a linha (`exceptAll` nos dois sentidos) e o fato por contagem e soma de `xxhash64` das linhas.
+- **O Spark só fica mais rápido com mais máquinas, e paga por isso.** Com 10 workers, a gold sai em 134 s, 2,6 vezes mais rápido que o DuckDB, por cerca de 9 vezes o custo. Com 5 workers, 181 s, a cerca de 6 vezes o custo. Com 2 workers, 515 s: mais lento que o DuckDB em um nó só e cerca de 6 vezes mais caro.
+- **O fato escala com os workers** (408 s com 2, 103 s com 5, 54 s com 10); os modelos pequenos não, porque o tempo deles é quase todo a partida de cada etapa do Spark.
+- **Para este volume, o DuckDB em uma máquina é a escolha certa.** Cerca de 74 milhões de linhas por mês cabem numa máquina de 16 GiB; o Spark passa a compensar quando o dado não cabe mais em um nó ou quando o prazo exige terminar em menos tempo do que um nó consegue.
+
+Uma sexta execução, a primeira (21/11, 5 workers), gravou o resumo com a conferência igual, mas terminou com estado `FAILED` na Glue; ela fica fora da tabela. Somando as seis, o experimento custou cerca de US$ 1,04 pelo preço de lista.
+
 ## O que o job constrói
 
 O fato `fato_estabelecimento` (junção de 73,8 milhões de estabelecimentos com Empresas e Simples) e os quatro marts que dependem dele (`mart_aberturas_mensal`, `mart_estabelecimentos_ativos`, `mart_perfil_porte_natureza` e `mart_simples_mei_uf`), mais as quatro dimensões que esses marts usam. O mart de sócios fica de fora, porque exigiria os nomes dos sócios na nuvem. O fato responde por mais de 95% do tempo da gold no DuckDB, então a comparação não perde nada de relevante com essa omissão.
