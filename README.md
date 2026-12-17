@@ -4,7 +4,7 @@ English: [README.en.md](README.en.md).
 
 Pipeline ETL em lote sobre os dados abertos do CNPJ da Receita Federal do Brasil. O objetivo do projeto é tratar um dataset público grande (alvo de 5 a 10 GB de dado bruto) com problemas reais de qualidade: arquivos sem cabeçalho, separador `;`, encoding `ISO-8859-1`, vírgula decimal, datas em texto e valores sentinela.
 
-Status: versão pública no ar, com o site em https://igorlmor3.github.io/cnpj-pipeline/. O pipeline (raw, bronze, silver e gold) foi executado sobre quatro meses reais (2026-07 a 2026-10), com todas as verificações de qualidade passando em cada um, e a gold foi publicada na AWS (S3, Glue e Athena) e consultada com SQL. O agente de texto para SQL foi avaliado com o modelo real (conjunto reservado `validacao`: 24 de 25 na primeira execução; `holdout` em cinco repetições: 119 de 120) e sua API pública está publicada na AWS, com limite de perguntas por visitante, teto de gasto e chave de desligamento. O site em React (pasta [site/](site/README.md)) está publicado no GitHub Pages, com as respostas gravadas do agente e a caixa de perguntas ao vivo. A execução do pipeline na nuvem (nível 2, em uma tarefa do ECS Fargate) foi aplicada e medida com o mês 2026-10. Os tempos medidos estão em [docs/benchmarks.md](docs/benchmarks.md). No conjunto congelado de 100 perguntas, o agente acertou 95 (intervalo de 95% de 88,8% a 97,8%). A comparação com Spark na AWS Glue confirmou o mesmo resultado nas 9 tabelas e mostrou que, para este volume, o DuckDB em uma máquina custa cerca de 9 vezes menos ([experiments/glue_spark/](experiments/glue_spark/README.md#resultado-medido-2026-10)).
+Status: versão pública no ar, com o site em https://igorlmor3.github.io/cnpj-pipeline/. O pipeline (raw, bronze, silver e gold) foi executado sobre cinco meses reais (2026-07 a 2026-11), mais de 1,1 bilhão de linhas no total, com todas as verificações de qualidade passando em cada um, e a gold foi publicada na AWS (S3, Glue e Athena) e consultada com SQL. O agente de texto para SQL foi avaliado com o modelo real (conjunto reservado `validacao`: 24 de 25 na primeira execução; `holdout` em cinco repetições: 119 de 120) e sua API pública está publicada na AWS, com limite de perguntas por visitante, teto de gasto e chave de desligamento. O site em React (pasta [site/](site/README.md)) está publicado no GitHub Pages, com as respostas gravadas do agente e a caixa de perguntas ao vivo. A execução do pipeline na nuvem (nível 2, em uma tarefa do ECS Fargate) foi aplicada e medida com o mês 2026-10. Os tempos medidos estão em [docs/benchmarks.md](docs/benchmarks.md). No conjunto congelado de 100 perguntas, o agente acertou 95 (intervalo de 95% de 88,8% a 97,8%). A comparação com Spark na AWS Glue confirmou o mesmo resultado nas 9 tabelas e mostrou que, para este volume, o DuckDB em uma máquina custa cerca de 9 vezes menos ([experiments/glue_spark/](experiments/glue_spark/README.md#resultado-medido-2026-10)).
 
 ## Fonte dos dados
 
@@ -332,8 +332,8 @@ Cada mês da Receita é uma foto completa do cadastro. `cnpj_pipeline.orchestrat
 
 ```bash
 python -m cnpj_pipeline.orchestration --months 2026-07 2026-08 2026-09
-python -m cnpj_pipeline.evolution --months 2026-07 2026-08 2026-09 2026-10
-python -m cnpj_pipeline.site_evolution --months 2026-07 2026-08 2026-09 2026-10
+python -m cnpj_pipeline.evolution --months 2026-07 2026-08 2026-09 2026-10 2026-11
+python -m cnpj_pipeline.site_evolution --months 2026-07 2026-08 2026-09 2026-10 2026-11
 ```
 
 Duas verificações bloqueantes conferem a aritmética entre as fotos (o total de estabelecimentos e o de ativos da foto atual têm de bater com a anterior mais os movimentos), e a exportação para o site recusa a série se o saldo de ativos dos movimentos não fechar com a diferença entre os estoques. O mart e o JSON só têm contagens: nenhum CNPJ sai da gold. O relatório de cada mês fica em `docs/evolution/`.
@@ -357,7 +357,7 @@ Cada verificação é bloqueante (o comando termina com código 1) ou informativ
 
 ## Resultados medidos
 
-Quatro meses de referência processados do começo ao fim (2026-07 a 2026-10), cada um uma fotografia completa do cadastro, com todas as verificações de qualidade aprovadas em cada mês. Os números vêm dos manifestos da bronze de cada mês (`data/bronze/_manifest_<mês>.json`) e do tamanho dos zips baixados.
+Cinco meses de referência processados do começo ao fim (2026-07 a 2026-11), cada um uma fotografia completa do cadastro, com todas as verificações de qualidade aprovadas em cada mês. Os números vêm dos manifestos da bronze de cada mês (`data/bronze/_manifest_<mês>.json`) e do tamanho dos zips baixados.
 
 | Mês | Zips | CSV descompactado | Linhas | Linhas rejeitadas na bronze |
 | --- | --- | --- | --- | --- |
@@ -365,7 +365,8 @@ Quatro meses de referência processados do começo ao fim (2026-07 a 2026-10), c
 | 2026-08 | 7,2 GiB | 26,5 GiB | 220.339.195 | 0 |
 | 2026-09 | 7,2 GiB | 26,7 GiB | 222.197.007 | 0 |
 | 2026-10 | 7,3 GiB | 26,9 GiB | 223.636.289 | 0 |
-| **Total** | **28,8 GiB** | **106,4 GiB** | **884.999.521** | **0** |
+| 2026-11 | 7,3 GiB | 27,1 GiB | 225.450.104 | 0 |
+| **Total** | **36,1 GiB** | **133,5 GiB** | **1.110.449.625** | **0** |
 
 Primeira execução completa, sobre o mês de referência 2026-10 (arquivos `K3241.K03200Y*.D61010`, publicados pela Receita em outubro de 2026). Os números vêm dos manifestos `data/bronze/_manifest_2026-10.json`, `data/silver/_manifest_2026-10.json` e `data/gold/_manifest_2026-10.json`.
 
@@ -506,7 +507,7 @@ Limites desta medição: 24 a 32 perguntas por conjunto é uma amostra pequena (
 - [x] Rodar a gold no mês real e registrar contagens, tempo e tamanho
 - [x] Verificações de qualidade automatizadas (`quality.py`: formato e dígitos do CNPJ, datas, domínios, unicidade e contagens entre camadas; testadas com dados sintéticos)
 - [x] Verificações de qualidade completas rodadas no mês real, com relatório e tempos registrados (docs/quality/2026-10.md)
-- [x] Benchmarks documentados: quatro meses reais medidos por camada na máquina local (mediana de 42 min 4 s por mês, cerca de 220 milhões de linhas) e o mês 2026-10 no Fargate ([docs/benchmarks.md](docs/benchmarks.md))
+- [x] Benchmarks documentados: cinco meses reais medidos por camada na máquina local (mediana de 39 min 51 s por mês, cerca de 220 milhões de linhas) e o mês 2026-10 no Fargate ([docs/benchmarks.md](docs/benchmarks.md))
 - [x] AWS nível 1, código: Terraform, publicação no S3 e tabelas no Athena (testados com clientes simulados)
 - [x] AWS nível 1, aplicado em conta real, gold do mês real publicada e consultada no Athena (tempo registrado)
 - [x] AWS nível 1, registrar o volume lido por consulta no Athena e o custo estimado nos primeiros dias
@@ -515,7 +516,7 @@ Limites desta medição: 24 a 32 perguntas por conjunto é uma amostra pequena (
 - [x] Comparação limitada com Glue e PySpark sobre a silver de um mês: resultado igual ao do DuckDB nas 9 tabelas; com 10 workers o Spark faz a gold em 134 s contra 353 s do DuckDB no Fargate, por cerca de 9 vezes o custo (US$ 0,22 contra US$ 0,025), e com 2 workers fica mais lento e mais caro ([experiments/glue_spark/](experiments/glue_spark/README.md#resultado-medido-2026-10))
 - [x] Orquestração do fluxo completo com Airflow (DAG com portão de qualidade, testada no Airflow 3.4.0 em modo amostra)
 - [x] Primeira análise e principais insights sobre o cadastro de empresas (docs/analysis/2026-10.md)
-- [x] Série de vários meses (2026-07 a 2026-10) e análise da evolução entre fotos, com o `mart_movimentos`, a série no site e o relatório em [docs/analysis/evolucao_2026-07_a_2026-10.md](docs/analysis/evolucao_2026-07_a_2026-10.md)
+- [x] Série de vários meses (2026-07 a 2026-11) e análise da evolução entre fotos, com o `mart_movimentos`, a série no site e o relatório em [docs/analysis/evolucao_2026-07_a_2026-10.md](docs/analysis/evolucao_2026-07_a_2026-10.md)
 - [x] Marcar o CNAE de organizações políticas na gold, para ler as aberturas com e sem ele
 - [x] Agente de IA, parte 1: guarda de SQL (só SELECT, só marts e dimensões, mês fixado pelo programa) e desenho em [docs/agent_design.md](docs/agent_design.md)
 - [x] Agente de IA, parte 2: contexto semântico, executores (DuckDB e Athena), cliente do modelo, laço de correção, controle de gasto e avaliação com o modelo real (quatro conjuntos de perguntas, `dev`, `holdout`, `robustez` e `validacao`, com 24 de 25 no reservado `validacao` na primeira execução)
