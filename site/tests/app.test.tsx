@@ -6,7 +6,7 @@ import { publicFetch } from "./helpers";
 
 const EXAMPLES = {
   esquema: 1,
-  mes_referencia: "2026-10",
+  mes_referencia: "2026-11",
   modelo: "modelo-x",
   exemplos: [
     {
@@ -62,7 +62,7 @@ describe("pagina", () => {
     for (const name of ["Em números", "Top 10 estados em empresas ativas", "Aberturas de estabelecimentos", "Perfil das empresas", "Municípios", "Sócios", "O pipeline em números", "Antes de interpretar"]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
-    expect(screen.getAllByText("27,0 mi").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("27,3 mi").length).toBeGreaterThan(0);
     expect(screen.getByText("São Paulo", { selector: ".top10__name" })).toBeInTheDocument();
   });
 
@@ -111,21 +111,21 @@ describe("pagina", () => {
 describe("agente", () => {
   it("avisa quando o resultado da consulta foi limitado", async () => {
     const limited = { ...EXAMPLES, exemplos: [{ ...EXAMPLES.exemplos[0], truncado: true }] };
-    install({ "data/2026-10/agent_examples.json": limited });
+    install({ "data/2026-11/agent_examples.json": limited });
     render(<App />);
     fireEvent.click((await screen.findAllByRole("button", { name: /Quais são as 5 UFs/ }))[0] as HTMLElement);
     expect(within(screen.getByRole("dialog")).getByText(/limitado e pode ter mais linhas/)).toBeInTheDocument();
   });
 
   it("nao avisa de limite quando o resultado esta completo", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     fireEvent.click((await screen.findAllByRole("button", { name: /Quais são as 5 UFs/ }))[0] as HTMLElement);
     expect(within(screen.getByRole("dialog")).queryByText(/limitado e pode ter mais linhas/)).toBeNull();
   });
 
   it("abre e fecha a resposta gravada, mostrando SQL e tabela como texto", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     fireEvent.click((await screen.findAllByRole("button", { name: /Quais são as 5 UFs/ }))[0] as HTMLElement);
     const dialog = screen.getByRole("dialog");
@@ -137,7 +137,7 @@ describe("agente", () => {
   });
 
   it("mostra como a resposta gravada chegou la, a partir do trajeto", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     fireEvent.click((await screen.findAllByRole("button", { name: /Quais são as 5 UFs/ }))[0] as HTMLElement);
     const dialog = within(screen.getByRole("dialog"));
@@ -152,7 +152,7 @@ describe("agente", () => {
   });
 
   it("sem trajeto no exemplo, nao mostra a secao", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: /endereço do CNPJ/ }));
     expect(within(screen.getByRole("dialog")).queryByText("Como chegou lá")).toBeNull();
@@ -190,20 +190,20 @@ describe("agente", () => {
   });
 
   it("explica que as respostas do agente excluem as organizacoes politicas", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     expect(await screen.findByText(/excluem as organizações políticas/)).toBeInTheDocument();
   });
 
   it("nao mostra essa explicacao sem respostas gravadas", async () => {
-    install({ "data/2026-10/agent_examples.json": null });
+    install({ "data/2026-11/agent_examples.json": null });
     render(<App />);
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText(/excluem as organizações políticas/)).toBeNull();
   });
 
   it("mostra a recusa gravada para pergunta fora do escopo", async () => {
-    install({ "data/2026-10/agent_examples.json": EXAMPLES });
+    install({ "data/2026-11/agent_examples.json": EXAMPLES });
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: /endereço do CNPJ/ }));
     expect(within(screen.getByRole("dialog")).getByText(/Não informo dados/)).toBeInTheDocument();

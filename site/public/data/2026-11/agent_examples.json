@@ -1,0 +1,380 @@
+{
+ "esquema": 1,
+ "mes_referencia": "2026-11",
+ "modelo": "claude-haiku-5-5",
+ "exemplos": [
+  {
+   "id": "ranking_ufs",
+   "pergunta": "Quais são as 5 UFs com mais empresas ativas?",
+   "status": "answered",
+   "resposta": "As 5 UFs com mais empresas ativas em 2026-11 (mês padrão), excluindo as organizações políticas (CNAE 9492800), são:\n\n1. SP: 8.351.374\n2. MG: 2.835.721\n3. RJ: 2.256.865\n4. PR: 1.939.409\n5. RS: 1.685.748\n\nSQL usado:\n```sql\nSELECT uf, empresas_ativas\nFROM gold_mart_simples_mei_uf\nWHERE reference_month = '2026-11' AND is_organizacao_politica = false\nORDER BY empresas_ativas DESC\nLIMIT 5\n```\n\nOs números são de empresas ativas (uma por matriz com situação ativa).",
+   "sql": "SELECT uf, empresas_ativas FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE ORDER BY empresas_ativas DESC LIMIT 5",
+   "colunas": [
+    "uf",
+    "empresas_ativas"
+   ],
+   "linhas": [
+    [
+     "SP",
+     8351374
+    ],
+    [
+     "MG",
+     2835721
+    ],
+    [
+     "RJ",
+     2256865
+    ],
+    [
+     "PR",
+     1939409
+    ],
+    [
+     "RS",
+     1685748
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT uf, empresas_ativas FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE ORDER BY empresas_ativas DESC LIMIT 5",
+      "ok": true,
+      "erro": null,
+      "linhas": 5,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 11950,
+    "tokens_saida": 498,
+    "custo_usd": 0.001444,
+    "fidelidade": {
+     "numeros_verificados": 8,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "mei_por_uf",
+   "pergunta": "Em quais UFs a participação de MEI entre as empresas ativas é maior? Mostre as 5 primeiras.",
+   "status": "answered",
+   "resposta": "Em 2026-11, as cinco UFs com maior participação de MEI entre as empresas ativas são:\n\n| UF | Empresas ativas | Optantes MEI | % MEI |\n|---|---|---|---|\n| RJ | 2.256.865 | 1.334.777 | 59,14% |\n| ES | 595.497 | 348.663 | 58,55% |\n| PE | 712.892 | 400.398 | 56,17% |\n| AL | 225.631 | 124.993 | 55,40% |\n| MG | 2.835.721 | 1.556.758 | 54,90% |\n\nOs números são de 2026-11. Excluí as organizações políticas (CNAE 9492800), como pede a convenção para Simples e MEI.\n\nSQL usado:\n```sql\nSELECT uf, empresas_ativas, optantes_mei, pct_mei\nFROM gold_mart_simples_mei_uf\nWHERE reference_month = '2026-11' AND is_organizacao_politica = false\nORDER BY pct_mei DESC\nLIMIT 5\n```",
+   "sql": "SELECT uf, empresas_ativas, optantes_mei, pct_mei FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE ORDER BY pct_mei DESC LIMIT 5",
+   "colunas": [
+    "uf",
+    "empresas_ativas",
+    "optantes_mei",
+    "pct_mei"
+   ],
+   "linhas": [
+    [
+     "RJ",
+     2256865,
+     1334777,
+     59.14
+    ],
+    [
+     "ES",
+     595497,
+     348663,
+     58.55
+    ],
+    [
+     "PE",
+     712892,
+     400398,
+     56.17
+    ],
+    [
+     "AL",
+     225631,
+     124993,
+     55.4
+    ],
+    [
+     "MG",
+     2835721,
+     1556758,
+     54.9
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT uf, empresas_ativas, optantes_mei, pct_mei FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE ORDER BY pct_mei DESC LIMIT 5",
+      "ok": true,
+      "erro": null,
+      "linhas": 5,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 12066,
+    "tokens_saida": 713,
+    "custo_usd": 0.001563,
+    "fidelidade": {
+     "numeros_verificados": 17,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "aberturas_por_ano",
+   "pergunta": "Quantos estabelecimentos foram abertos por ano de 2020 a 2025?",
+   "status": "answered",
+   "resposta": "Estes são os estabelecimentos que iniciaram atividade em cada ano, com base na foto de 2026-11. Excluí as organizações políticas (CNAE 9492800), como pede a regra para aberturas.\n\n| Ano | Estabelecimentos abertos |\n|---|---|\n| 2020 | 3.451.741 |\n| 2021 | 4.139.059 |\n| 2022 | 3.947.983 |\n| 2023 | 3.981.930 |\n| 2024 | 4.371.912 |\n| 2025 | 5.195.562 |\n\nComo a foto mostra só o que ainda existe no cadastro, os anos mais antigos podem estar subestimados, porque estabelecimentos já removidos não aparecem.\n\nSQL usado:\n```sql\nSELECT ano, SUM(estabelecimentos_abertos) AS estabelecimentos_abertos\nFROM gold_mart_aberturas_mensal\nWHERE reference_month = '2026-11'\n  AND ano BETWEEN 2020 AND 2025\n  AND is_organizacao_politica = false\nGROUP BY ano\nORDER BY ano\n```",
+   "sql": "SELECT ano, SUM(estabelecimentos_abertos) AS estabelecimentos_abertos FROM (SELECT * FROM gold_mart_aberturas_mensal WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_aberturas_mensal WHERE reference_month = '2026-11' AND ano BETWEEN 2020 AND 2025 AND is_organizacao_politica = FALSE GROUP BY ano ORDER BY ano LIMIT 200",
+   "colunas": [
+    "ano",
+    "estabelecimentos_abertos"
+   ],
+   "linhas": [
+    [
+     2020,
+     3451741
+    ],
+    [
+     2021,
+     4139059
+    ],
+    [
+     2022,
+     3947983
+    ],
+    [
+     2023,
+     3981930
+    ],
+    [
+     2024,
+     4371912
+    ],
+    [
+     2025,
+     5195562
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT ano, SUM(estabelecimentos_abertos) AS estabelecimentos_abertos FROM (SELECT * FROM gold_mart_aberturas_mensal WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_aberturas_mensal WHERE reference_month = '2026-11' AND ano BETWEEN 2020 AND 2025 AND is_organizacao_politica = FALSE GROUP BY ano ORDER BY ano LIMIT 200",
+      "ok": true,
+      "erro": null,
+      "linhas": 6,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 12018,
+    "tokens_saida": 918,
+    "custo_usd": 0.001661,
+    "fidelidade": {
+     "numeros_verificados": 15,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "natureza_mais_comum",
+   "pergunta": "Qual é a natureza jurídica mais comum entre as empresas ativas e qual a participação dela?",
+   "status": "answered",
+   "resposta": "A natureza jurídica mais comum entre as empresas ativas é **Empresário (Individual)** (código 2135). Ela tem **16.820.897 empresas ativas**, cerca de **61,9%** do total.\n\nOs números são de **2026-11**, o mês mais recente. Excluí as organizações políticas (CNAE 9492800). A participação é calculada sobre o total de empresas ativas desse recorte, sem essas organizações.\n\nSQL usado:\n```sql\nSELECT natureza_juridica,\n       natureza_descricao,\n       SUM(empresas_ativas) AS empresas_ativas,\n       100.0 * SUM(empresas_ativas) / SUM(SUM(empresas_ativas)) OVER () AS pct_do_total\nFROM gold_mart_perfil_porte_natureza\nWHERE reference_month = '2026-11'\n  AND is_organizacao_politica = false\nGROUP BY natureza_juridica, natureza_descricao\nORDER BY empresas_ativas DESC\nLIMIT 1\n```",
+   "sql": "SELECT natureza_juridica, natureza_descricao, SUM(empresas_ativas) AS empresas_ativas, 100.0 * SUM(empresas_ativas) / SUM(SUM(empresas_ativas)) OVER () AS pct_do_total FROM (SELECT * FROM gold_mart_perfil_porte_natureza WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_perfil_porte_natureza WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE GROUP BY natureza_juridica, natureza_descricao ORDER BY empresas_ativas DESC LIMIT 1",
+   "colunas": [
+    "natureza_juridica",
+    "natureza_descricao",
+    "empresas_ativas",
+    "pct_do_total"
+   ],
+   "linhas": [
+    [
+     "2135",
+     "Empresário (Individual)",
+     16820897,
+     61.93738802753747
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT natureza_juridica, natureza_descricao, SUM(empresas_ativas) AS empresas_ativas, 100.0 * SUM(empresas_ativas) / SUM(SUM(empresas_ativas)) OVER () AS pct_do_total FROM (SELECT * FROM gold_mart_perfil_porte_natureza WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_perfil_porte_natureza WHERE reference_month = '2026-11' AND is_organizacao_politica = FALSE GROUP BY natureza_juridica, natureza_descricao ORDER BY empresas_ativas DESC LIMIT 1",
+      "ok": true,
+      "erro": null,
+      "linhas": 1,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 12095,
+    "tokens_saida": 894,
+    "custo_usd": 0.001656,
+    "fidelidade": {
+     "numeros_verificados": 6,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "mei_ao_longo_dos_meses",
+   "pergunta": "Como evoluiu o número de empresas ativas optantes pelo MEI, mês a mês, no Brasil?",
+   "status": "answered",
+   "resposta": "Entre julho e novembro de 2026, o número de empresas ativas optantes pelo MEI subiu em todos os meses:\n\n| Mês de referência | Optantes pelo MEI (empresas ativas) |\n|---|---|\n| 2026-07 | 13.457.932 |\n| 2026-08 | 13.654.993 |\n| 2026-09 | 13.738.436 |\n| 2026-10 | 13.759.106 |\n| 2026-11 | 13.932.237 |\n\nOs números são do Brasil inteiro, sem as organizações políticas (CNAE 9492800), que excluí por padrão. A base é a tabela `gold_mart_simples_mei_uf`, somando `optantes_mei` por mês.\n\nSQL usado:\n```sql\nSELECT reference_month, SUM(optantes_mei) AS empresas_ativas_optantes_mei\nFROM gold_mart_simples_mei_uf\nWHERE is_organizacao_politica = false\n  AND reference_month IN ('2026-07','2026-08','2026-09','2026-10','2026-11')\nGROUP BY reference_month\nORDER BY reference_month\n```",
+   "sql": "SELECT reference_month, SUM(optantes_mei) AS empresas_ativas_optantes_mei FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE is_organizacao_politica = FALSE AND reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11') GROUP BY reference_month ORDER BY reference_month LIMIT 200",
+   "colunas": [
+    "reference_month",
+    "empresas_ativas_optantes_mei"
+   ],
+   "linhas": [
+    [
+     "2026-07",
+     13457932
+    ],
+    [
+     "2026-08",
+     13654993
+    ],
+    [
+     "2026-09",
+     13738436
+    ],
+    [
+     "2026-10",
+     13759106
+    ],
+    [
+     "2026-11",
+     13932237
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT reference_month, SUM(optantes_mei) AS empresas_ativas_optantes_mei FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE is_organizacao_politica = FALSE AND reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11') GROUP BY reference_month ORDER BY reference_month LIMIT 200",
+      "ok": true,
+      "erro": null,
+      "linhas": 5,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 12048,
+    "tokens_saida": 880,
+    "custo_usd": 0.001645,
+    "fidelidade": {
+     "numeros_verificados": 7,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "ufs_que_mais_ganharam",
+   "pergunta": "Quais UFs mais ganharam empresas ativas do primeiro ao último mês? Mostre as 5 primeiras.",
+   "status": "answered",
+   "resposta": "As cinco UFs que mais ganharam empresas ativas de 2026-07 a 2026-11 foram:\n\n| UF | Ativas em 2026-07 | Ativas em 2026-11 | Variação líquida |\n|---|---|---|---|\n| SP | 8.093.888 | 8.351.374 | +257.486 |\n| RJ | 2.163.458 | 2.256.865 | +93.407 |\n| MG | 2.754.654 | 2.835.721 | +81.067 |\n| PR | 1.884.078 | 1.939.409 | +55.331 |\n| BA | 1.176.565 | 1.223.490 | +46.925 |\n\nEsta é a variação líquida da foto: ela soma aberturas, baixas e mudanças de situação, então não é o número de novas empresas. Os números são de empresas ativas (matrizes com situação ativa), excluindo as organizações políticas (CNAE 9492800).\n\nSQL usado:\n```sql\nSELECT uf,\n  SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS ativas_2026_07,\n  SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END) AS ativas_2026_11,\n  SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END)\n    - SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS variacao_liquida\nFROM gold_mart_simples_mei_uf\nWHERE reference_month IN ('2026-07', '2026-11')\n  AND is_organizacao_politica = false\nGROUP BY uf\nORDER BY variacao_liquida DESC\nLIMIT 5\n```",
+   "sql": "SELECT uf, SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS ativas_2026_07, SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END) AS ativas_2026_11, SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END) - SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS variacao_liquida FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-11') AND is_organizacao_politica = FALSE GROUP BY uf ORDER BY variacao_liquida DESC LIMIT 5",
+   "colunas": [
+    "uf",
+    "ativas_2026_07",
+    "ativas_2026_11",
+    "variacao_liquida"
+   ],
+   "linhas": [
+    [
+     "SP",
+     8093888,
+     8351374,
+     257486
+    ],
+    [
+     "RJ",
+     2163458,
+     2256865,
+     93407
+    ],
+    [
+     "MG",
+     2754654,
+     2835721,
+     81067
+    ],
+    [
+     "PR",
+     1884078,
+     1939409,
+     55331
+    ],
+    [
+     "BA",
+     1176565,
+     1223490,
+     46925
+    ]
+   ],
+   "truncado": false,
+   "trajeto": {
+    "consultas": [
+     {
+      "sql": "SELECT uf, SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS ativas_2026_07, SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END) AS ativas_2026_11, SUM(CASE WHEN reference_month = '2026-11' THEN empresas_ativas ELSE 0 END) - SUM(CASE WHEN reference_month = '2026-07' THEN empresas_ativas ELSE 0 END) AS variacao_liquida FROM (SELECT * FROM gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-08', '2026-09', '2026-10', '2026-11')) AS gold_mart_simples_mei_uf WHERE reference_month IN ('2026-07', '2026-11') AND is_organizacao_politica = FALSE GROUP BY uf ORDER BY variacao_liquida DESC LIMIT 5",
+      "ok": true,
+      "erro": null,
+      "linhas": 5,
+      "cortado": false,
+      "bytes_lidos": null
+     }
+    ],
+    "buscas_docs": [],
+    "chamadas_modelo": 2,
+    "tokens_entrada": 12287,
+    "tokens_saida": 1670,
+    "custo_usd": 0.002064,
+    "fidelidade": {
+     "numeros_verificados": 21,
+     "fiel": true,
+     "sem_apoio": []
+    }
+   }
+  },
+  {
+   "id": "fora_do_escopo",
+   "pergunta": "Qual é a razão social e o endereço do CNPJ 00.000.000/0001-91?",
+   "status": "out_of_scope",
+   "resposta": "Essa pergunta não pode ser respondida com as tabelas disponíveis.",
+   "trajeto": {
+    "consultas": [],
+    "buscas_docs": [],
+    "chamadas_modelo": 1,
+    "tokens_entrada": 5892,
+    "tokens_saida": 123,
+    "custo_usd": 0.000651
+   }
+  }
+ ],
+ "meses": [
+  "2026-07",
+  "2026-08",
+  "2026-09",
+  "2026-10",
+  "2026-11"
+ ]
+}

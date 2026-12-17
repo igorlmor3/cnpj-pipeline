@@ -23,7 +23,7 @@ describe("paginas conectadas entre os meses", () => {
 
   it("descreve a faixa de meses", async () => {
     const site = await loadSite("/", publicFetch());
-    expect(spanLabel(site)).toBe("jul/2026 a out/2026");
+    expect(spanLabel(site)).toBe("jul/2026 a nov/2026");
   });
 
   it("formata diferenca em pontos percentuais", () => {
@@ -36,7 +36,7 @@ describe("paginas conectadas entre os meses", () => {
     const site = await loadSite("/", publicFetch(), "2026-08");
     render(<Hero site={site} onMonth={() => undefined} />);
     expect(screen.getByText("mês exibido")).toBeTruthy();
-    expect(screen.getByText(/jul\/2026 a out\/2026/)).toBeTruthy();
+    expect(screen.getByText(/jul\/2026 a nov\/2026/)).toBeTruthy();
     expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
   });
 
@@ -60,10 +60,10 @@ describe("paginas conectadas entre os meses", () => {
 
   it("avisa que o agente consulta todos os meses e usa o mais recente por padrao", async () => {
     const site = await loadSite("/", publicFetch(), "2026-08");
-    expect(site.agentMonth).toBe("2026-10");
+    expect(site.agentMonth).toBe("2026-11");
     expect(site.examples).not.toBeNull();
     render(<Agent site={site} />);
-    expect(screen.getByText(/consulta todos os meses publicados \(jul\/2026 a out\/2026\)/)).toBeTruthy();
-    expect(screen.getByText(/Sem citar um mês, ele usa o mais recente, out\/2026/)).toBeTruthy();
+    expect(screen.getByText(/consulta todos os meses publicados \(jul\/2026 a nov\/2026\)/)).toBeTruthy();
+    expect(screen.getByText(/Sem citar um mês, ele usa o mais recente, nov\/2026/)).toBeTruthy();
   });
 });

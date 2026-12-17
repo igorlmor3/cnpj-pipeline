@@ -366,7 +366,7 @@ Five reference months processed end to end (2026-07 to 2026-11), each a complete
 | 2026-09 | 7.2 GiB | 26.7 GiB | 222,197,007 | 0 |
 | 2026-10 | 7.3 GiB | 26.9 GiB | 223,636,289 | 0 |
 | 2026-11 | 7.3 GiB | 27.1 GiB | 225,450,104 | 0 |
-| **Total** | **36.1 GiB** | **133.5 GiB** | **1,110,449,625** | **0** |
+| **Total** | **36.1 GiB** | **133.4 GiB** | **1,110,449,625** | **0** |
 
 First complete run, over the 2026-10 reference month (files `K3241.K03200Y*.D61010`, published by the Receita in October 2026). The numbers come from the manifests `data/bronze/_manifest_2026-10.json`, `data/silver/_manifest_2026-10.json` and `data/gold/_manifest_2026-10.json`.
 

@@ -366,7 +366,7 @@ Cinco meses de referência processados do começo ao fim (2026-07 a 2026-11), ca
 | 2026-09 | 7,2 GiB | 26,7 GiB | 222.197.007 | 0 |
 | 2026-10 | 7,3 GiB | 26,9 GiB | 223.636.289 | 0 |
 | 2026-11 | 7,3 GiB | 27,1 GiB | 225.450.104 | 0 |
-| **Total** | **36,1 GiB** | **133,5 GiB** | **1.110.449.625** | **0** |
+| **Total** | **36,1 GiB** | **133,4 GiB** | **1.110.449.625** | **0** |
 
 Primeira execução completa, sobre o mês de referência 2026-10 (arquivos `K3241.K03200Y*.D61010`, publicados pela Receita em outubro de 2026). Os números vêm dos manifestos `data/bronze/_manifest_2026-10.json`, `data/silver/_manifest_2026-10.json` e `data/gold/_manifest_2026-10.json`.
 

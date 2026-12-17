@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 import { collectCaveats, loadSite } from "../src/lib/data";
 import { publicFetch, readPublic } from "./helpers";
 
-const MONTH_DIR = join(__dirname, "..", "public", "data", "2026-10");
+const MONTH_DIR = join(__dirname, "..", "public", "data", "2026-11");
 
 describe("loadSite com os arquivos publicados", () => {
   it("carrega o mes mais recente e todos os arquivos", async () => {
     const site = await loadSite("/cnpj-pipeline/", publicFetch());
-    expect(site.month).toBe("2026-10");
+    expect(site.month).toBe("2026-11");
     expect(site.source).toContain("Receita Federal");
     expect(site.uf.dados.length).toBeGreaterThan(20);
     expect(site.overview.dados.todas.empresas_ativas).toBeGreaterThan(0);
@@ -17,11 +17,11 @@ describe("loadSite com os arquivos publicados", () => {
   });
 
   it("o mes de referencia e o esquema de cada arquivo batem com o index", async () => {
-    const index = readPublic<{ arquivos: { arquivo: string }[] }>("data/2026-10/index.json");
+    const index = readPublic<{ arquivos: { arquivo: string }[] }>("data/2026-11/index.json");
     for (const { arquivo } of index.arquivos) {
-      const file = readPublic<{ esquema: number; mes_referencia: string }>(`data/2026-10/${arquivo}`);
+      const file = readPublic<{ esquema: number; mes_referencia: string }>(`data/2026-11/${arquivo}`);
       expect(file.esquema).toBe(1);
-      expect(file.mes_referencia).toBe("2026-10");
+      expect(file.mes_referencia).toBe("2026-11");
     }
   });
 
@@ -34,17 +34,17 @@ describe("loadSite com os arquivos publicados", () => {
   });
 
   it("falha com mensagem clara quando um arquivo muda de esquema", async () => {
-    const bad = { ...readPublic<object>("data/2026-10/uf.json"), esquema: 2 };
-    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-10/uf.json": bad }))).rejects.toThrow(/uf\.json.*esquema/);
+    const bad = { ...readPublic<object>("data/2026-11/uf.json"), esquema: 2 };
+    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-11/uf.json": bad }))).rejects.toThrow(/uf\.json.*esquema/);
   });
 
   it("falha quando o mes do arquivo difere do mes mais recente", async () => {
-    const bad = { ...readPublic<object>("data/2026-10/overview.json"), mes_referencia: "2026-09" };
-    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-10/overview.json": bad }))).rejects.toThrow(/mes/);
+    const bad = { ...readPublic<object>("data/2026-11/overview.json"), mes_referencia: "2026-09" };
+    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-11/overview.json": bad }))).rejects.toThrow(/mes/);
   });
 
   it("falha quando um arquivo obrigatorio nao existe", async () => {
-    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-10/socios.json": null }))).rejects.toThrow(/socios\.json/);
+    await expect(loadSite("/cnpj-pipeline/", publicFetch({ "data/2026-11/socios.json": null }))).rejects.toThrow(/socios\.json/);
   });
 
   it("segue sem as respostas gravadas e sem a configuracao", async () => {
@@ -55,14 +55,14 @@ describe("loadSite com os arquivos publicados", () => {
 
   it("ignora respostas gravadas de outro mes ou com formato errado", async () => {
     const stale = { esquema: 1, mes_referencia: "2026-09", modelo: "x", exemplos: [] };
-    expect((await loadSite("/", publicFetch({ "data/2026-10/agent_examples.json": stale }))).examples).toBeNull();
-    const broken = { esquema: 1, mes_referencia: "2026-10", modelo: "x", exemplos: "nao e lista" };
-    expect((await loadSite("/", publicFetch({ "data/2026-10/agent_examples.json": broken }))).examples).toBeNull();
+    expect((await loadSite("/", publicFetch({ "data/2026-11/agent_examples.json": stale }))).examples).toBeNull();
+    const broken = { esquema: 1, mes_referencia: "2026-11", modelo: "x", exemplos: "nao e lista" };
+    expect((await loadSite("/", publicFetch({ "data/2026-11/agent_examples.json": broken }))).examples).toBeNull();
   });
 
   it("aceita respostas gravadas do mes", async () => {
-    const good = { esquema: 1, mes_referencia: "2026-10", modelo: "x", exemplos: [{ id: "a", pergunta: "q", status: "answered", resposta: "r" }] };
-    const site = await loadSite("/", publicFetch({ "data/2026-10/agent_examples.json": good }));
+    const good = { esquema: 1, mes_referencia: "2026-11", modelo: "x", exemplos: [{ id: "a", pergunta: "q", status: "answered", resposta: "r" }] };
+    const site = await loadSite("/", publicFetch({ "data/2026-11/agent_examples.json": good }));
     expect(site.examples?.exemplos).toHaveLength(1);
   });
 

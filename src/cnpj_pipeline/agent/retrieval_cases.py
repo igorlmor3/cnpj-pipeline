@@ -89,7 +89,7 @@ DEV_CASES: tuple[RetrievalCase, ...] = (
         "d_tempo_silver",
         "numero",
         "Quanto tempo levou a camada silver de Estabelecimentos?",
-        ("1128,9",),
+        ("858,9",),
     ),
     RetrievalCase(
         "d_github_pages",

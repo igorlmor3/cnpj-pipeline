@@ -18,8 +18,8 @@ afterEach(() => {
 describe("carregamento de meses", () => {
   it("lista os meses publicados e abre o mais recente por padrao", async () => {
     const site = await loadSite("/cnpj-pipeline/", publicFetch());
-    expect(site.months).toEqual(["2026-07", "2026-08", "2026-09", "2026-10"]);
-    expect(site.month).toBe("2026-10");
+    expect(site.months).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
+    expect(site.month).toBe("2026-11");
     expect(site.evolution?.meses).toEqual(site.months);
   });
 
@@ -30,8 +30,8 @@ describe("carregamento de meses", () => {
   });
 
   it("ignora um mes que nao esta publicado", async () => {
-    expect((await loadSite("/", publicFetch(), "2019-01")).month).toBe("2026-10");
-    expect((await loadSite("/", publicFetch(), "../../etc")).month).toBe("2026-10");
+    expect((await loadSite("/", publicFetch(), "2019-01")).month).toBe("2026-11");
+    expect((await loadSite("/", publicFetch(), "../../etc")).month).toBe("2026-11");
   });
 
   it("segue sem a serie quando o arquivo falta ou tem outro esquema", async () => {
@@ -47,9 +47,9 @@ describe("carregamento de meses", () => {
     expect(site.runs.every((r) => r.linhas > 0 && r.linhas_rejeitadas === 0 && r.linhas_fato > 0)).toBe(true);
     const wrong = { ...readPublic<object>("data/2026-08/pipeline.json"), mes_referencia: "2026-07" };
     const partial = await loadSite("/", publicFetch({ "data/2026-08/pipeline.json": wrong }));
-    expect(partial.runs.map((r) => r.month)).toEqual(["2026-07", "2026-09", "2026-10"]);
+    expect(partial.runs.map((r) => r.month)).toEqual(["2026-07", "2026-09", "2026-10", "2026-11"]);
     const missing = await loadSite("/", publicFetch({ "data/2026-07/pipeline.json": null }));
-    expect(missing.runs.map((r) => r.month)).toEqual(["2026-08", "2026-09", "2026-10"]);
+    expect(missing.runs.map((r) => r.month)).toEqual(["2026-08", "2026-09", "2026-10", "2026-11"]);
   });
 
   it("junta as ressalvas da serie", async () => {
@@ -127,10 +127,10 @@ describe("pagina de evolucao", () => {
     render(<App />);
     const heading = await screen.findByRole("heading", { level: 2, name: "Evolução entre meses" });
     const section = heading.closest("section") as HTMLElement;
-    expect(within(section).getByText(/Variação líquida de ativos desde set\/2026/)).toBeInTheDocument();
+    expect(within(section).getByText(/Variação líquida de ativos desde out\/2026/)).toBeInTheDocument();
     expect(within(section).getByRole("heading", { name: "Mudanças de situação cadastral" })).toBeInTheDocument();
-    expect(within(section).getByText("As 6 transições mais comuns em out/2026")).toBeInTheDocument();
-    expect(within(section).getAllByText("+117,5 mil").length).toBeGreaterThanOrEqual(2); // indicador e barra do mes
+    expect(within(section).getByText("As 6 transições mais comuns em nov/2026")).toBeInTheDocument();
+    expect(within(section).getAllByText("+273,7 mil").length).toBeGreaterThanOrEqual(2); // indicador e barra do mes
   });
 
   it("mostra os totais de cada mes processado na secao do pipeline", async () => {
@@ -138,23 +138,24 @@ describe("pagina de evolucao", () => {
     render(<App />);
     const card = (await screen.findByRole("heading", { name: "Mês a mês" })).closest("article") as HTMLElement;
     const rows = within(card).getAllByRole("row");
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
     expect(within(rows[1] as HTMLElement).getByText("jul/2026")).toBeInTheDocument();
     expect(within(rows[4] as HTMLElement).getByText("out/2026")).toBeInTheDocument();
-    expect(within(rows[4] as HTMLElement).getByText("73 (51 bloqueantes)")).toBeInTheDocument();
+    expect(within(rows[5] as HTMLElement).getByText("nov/2026")).toBeInTheDocument();
+    expect(within(rows[5] as HTMLElement).getByText("73 (51 bloqueantes)")).toBeInTheDocument();
   });
 
   it("troca de mes pelo seletor do topo, recarrega os dados e guarda o mes no endereco", async () => {
     install();
     render(<App />);
     const select = (await screen.findByLabelText("Mês")) as HTMLSelectElement;
-    expect(select.value).toBe("2026-10");
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10"]);
+    expect(select.value).toBe("2026-11");
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]);
     fireEvent.change(select, { target: { value: "2026-08" } });
     await waitFor(() => expect((screen.getByLabelText("Mês") as HTMLSelectElement).value).toBe("2026-08"));
     expect(await screen.findByText(/Variação líquida de ativos desde jul\/2026/)).toBeInTheDocument();
     expect(window.location.search).toBe("?mes=2026-08");
-    fireEvent.change(screen.getByLabelText("Mês"), { target: { value: "2026-10" } });
+    fireEvent.change(screen.getByLabelText("Mês"), { target: { value: "2026-11" } });
     await waitFor(() => expect(window.location.search).toBe(""));
   });
 
@@ -180,7 +181,7 @@ describe("pagina de evolucao", () => {
     const select = (await screen.findByLabelText("Mês")) as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "2026-09" } });
     expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível carregar set\/2026/);
-    expect((screen.getByLabelText("Mês") as HTMLSelectElement).value).toBe("2026-10");
+    expect((screen.getByLabelText("Mês") as HTMLSelectElement).value).toBe("2026-11");
   });
 
   it("sem a serie, a secao e o link de navegacao somem", async () => {
